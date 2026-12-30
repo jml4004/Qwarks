@@ -3,54 +3,38 @@ name: Build Qwarks ISO (Debian Testing amd64)
 on:
   push:
     branches: [ main ]
-  pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build-debs:
-    runs-on: ubuntu-latest
-    container:
-      image: debian:testing
+  build-qwarks-iso:
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Qt 6 & Debian packaging dependencies
+      - name: Free disk space on runner
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y \
-            build-essential cmake ninja-build pkgconf debhelper devscripts \
-            qt6-base-dev qt6-declarative-dev qt6-wayland-dev qt6-svg-dev \
-            qt6-multimedia-dev liblayershellqtinterface-dev
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
+          df -h
 
-      - name: Build qwarks-shell, qwarks-apps & qwarks-desktop .deb packages
+      - name: Build qwarks-shell, qwarks-apps & qwarks-desktop .deb packages (Debian Testing)
         run: |
           mkdir -p dist/debs
-          chmod +x shell/debian/rules apps/debian/rules
-          (cd shell && dpkg-buildpackage -us -uc -b)
-          (cd apps && JOBS=$(nproc) dpkg-buildpackage -us -uc -b)
-          mv qwarks-*.deb dist/debs/
-          ls -lh dist/debs/
-          dpkg-deb --contents dist/debs/qwarks-apps_*_amd64.deb | head -n 40
-
-      - name: Upload .deb packages
-        uses: actions/upload-artifact@v4
-        with:
-          name: qwarks-debs-amd64
-          path: dist/debs/*.deb
-
-  build-live-iso:
-    needs: build-debs
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download built .deb packages
-        uses: actions/download-artifact@v4
-        with:
-          name: qwarks-debs-amd64
-          path: dist/debs
+          docker run --rm -v "$PWD:/work" -w /work debian:testing bash -euo pipefail -c '
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y \
+              build-essential cmake ninja-build pkgconf debhelper devscripts \
+              qt6-base-dev qt6-declarative-dev qt6-wayland-dev qt6-svg-dev \
+              qt6-multimedia-dev liblayershellqtinterface-dev
+            chmod +x shell/debian/rules apps/debian/rules
+            (cd shell && dpkg-buildpackage -us -uc -b)
+            (cd apps && JOBS=$(nproc) dpkg-buildpackage -us -uc -b)
+            mv qwarks-*.deb dist/debs/
+            ls -lh dist/debs/
+          '
 
       - name: Install live-build
         run: |
@@ -63,10 +47,15 @@ jobs:
           (cd dist && sha256sum *.iso > SHA256SUMS)
           ls -lh dist/
 
-      - name: Upload Live ISO artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: qwarks-testing-amd64-iso
-          path: |
-            dist/*.iso
-            dist/SHA256SUMS
+      - name: Publish ISO to GitHub Release (uses 0 MB Actions storage)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          TITLE="Qwarks 0.1.0 (Debian Testing amd64)"
+          NOTES="Automated Debian Testing amd64 Live ISO build containing qwarks-shell, SDDM login theme, and all 15 native Qt 6 apps."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.iso dist/SHA256SUMS --clobber
+          else
+            gh release create "$TAG" dist/*.iso dist/SHA256SUMS --title "$TITLE" --notes "$NOTES" --prerelease
+          fi
