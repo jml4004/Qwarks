@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Qwarks Calculator
+GenericName=Calculator
+Comment=Standard, Scientific, and Programmer calculator for Qwarks
+Exec=qwarks-calculator
+Icon=accessories-calculator
+Terminal=false
+Type=Application
+Categories=Utility;Calculator;
+StartupNotify=true

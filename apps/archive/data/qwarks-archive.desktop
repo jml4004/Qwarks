@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Qwarks Archive Manager
+GenericName=Archive Manager
+Comment=Inspect, extract, and create ZIP, TAR, and 7Z archives in Qwarks
+Exec=qwarks-archive %F
+Icon=utilities-file-archiver
+Terminal=false
+Categories=Utility;Archiving;Compression;
+MimeType=application/zip;application/x-tar;application/gzip;application/x-compressed-tar;application/x-xz-compressed-tar;application/x-bzip-compressed-tar;application/x-7z-compressed;
+Keywords=archive;zip;tar;extract;compress;unzip;7z;qwarks;
+StartupNotify=true

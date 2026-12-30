@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Qwarks Editor
+GenericName=Text Editor
+Comment=Lightweight native Qt 6 text and code editor for Qwarks
+Exec=qwarks-editor %F
+Icon=accessories-text-editor
+Terminal=false
+Type=Application
+Categories=Utility;TextEditor;Development;
+MimeType=text/plain;text/markdown;text/x-c++src;text/x-chdr;text/x-python;application/json;
+StartupNotify=true

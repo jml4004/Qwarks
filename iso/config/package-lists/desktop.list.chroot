@@ -1,0 +1,22 @@
+# Lightweight Wayland desktop foundation & Qwarks native app suite
+qwarks-desktop
+qwarks-apps
+wayfire
+sddm
+swaybg
+swaylock
+swayidle
+brightnessctl
+lxqt-policykit
+xdg-desktop-portal-wlr
+xdg-utils
+wl-clipboard
+grim
+slurp
+wf-recorder
+p7zip-full
+flatpak
+python3
+papirus-icon-theme
+fonts-inter
+fonts-noto-core

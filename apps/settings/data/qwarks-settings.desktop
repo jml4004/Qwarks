@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Qwarks Settings
+GenericName=System Settings
+Comment=Configure Qwarks desktop appearance, display, network, sound, and power
+Exec=qwarks-settings
+Icon=preferences-system
+Terminal=false
+Type=Application
+Categories=Settings;System;DesktopSettings;
+StartupNotify=true

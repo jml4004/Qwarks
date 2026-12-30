@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Qwarks System Monitor
+GenericName=System Monitor
+Comment=Real-time CPU, memory, network, disk, and process monitor for Qwarks
+Exec=qwarks-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Type=Application
+Categories=System;Monitor;
+StartupNotify=true

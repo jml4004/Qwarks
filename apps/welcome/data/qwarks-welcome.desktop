@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to Qwarks
+GenericName=First-Run Setup & App Installer
+Comment=Choose your favorite browsers, office suites, and apps for Qwarks
+Exec=qwarks-welcome
+Icon=distributor-logo
+Terminal=false
+Categories=System;Utility;
+Keywords=welcome;setup;install;browser;office;apps;qwarks;
+StartupNotify=true

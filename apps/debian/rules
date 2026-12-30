@@ -1,0 +1,36 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+APPS := files terminal editor calculator photos music videos \
+        settings monitor store capture clock notes archive welcome
+
+BUILD_ROOT := $(CURDIR)/debian/build-apps
+STAGE_DIR  := $(CURDIR)/debian/qwarks-apps
+JOBS       ?= 2
+
+%:
+	dh $@
+
+override_dh_auto_clean:
+	rm -rf $(BUILD_ROOT)
+
+override_dh_auto_configure:
+	set -e; for app in $(APPS); do \
+		cmake -S $(CURDIR)/$$app -B $(BUILD_ROOT)/$$app -G Ninja \
+			-DCMAKE_BUILD_TYPE=Release \
+			-DCMAKE_INSTALL_PREFIX=/usr; \
+	done
+
+override_dh_auto_build:
+	set -e; for app in $(APPS); do \
+		cmake --build $(BUILD_ROOT)/$$app -- -j$(JOBS); \
+	done
+
+override_dh_auto_install:
+	set -e; for app in $(APPS); do \
+		DESTDIR=$(STAGE_DIR) cmake --install $(BUILD_ROOT)/$$app; \
+	done
+
+override_dh_auto_test:
+	@true

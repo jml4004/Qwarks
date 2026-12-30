@@ -1,0 +1,21 @@
+# Core Debian Testing live system packages
+linux-image-amd64
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+dbus-user-session
+sudo
+locales
+console-setup
+network-manager
+wpasupplicant
+bluez
+pipewire
+pipewire-pulse
+wireplumber
+firmware-linux-free
+mesa-vulkan-drivers
+libgl1-mesa-dri
+ca-certificates
+curl

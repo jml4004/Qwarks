@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Qwarks Desktop
+Comment=Lightweight Deepin-inspired Wayland desktop session
+Exec=/usr/bin/qwarks-session
+Type=Application
+DesktopNames=Qwarks

@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Qwarks
+export XDG_SESSION_DESKTOP=qwarks
+export QT_QPA_PLATFORM="wayland;xcb"
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=0
+export MOZ_ENABLE_WAYLAND=1
+export SDL_VIDEODRIVER=wayland
+export _JAVA_AWT_WM_NONREPARENTING=1
+
+USER_WF_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/qwarks/wayfire.ini"
+if [ ! -f "$USER_WF_CFG" ]; then
+    mkdir -p "$(dirname "$USER_WF_CFG")"
+    cp /usr/share/qwarks/wayfire.ini "$USER_WF_CFG"
+fi
+
+exec wayfire -c "$USER_WF_CFG"

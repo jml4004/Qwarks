@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Qwarks Notes
+GenericName=Markdown Notebook
+Comment=Fast 3-pane Markdown notebook for Qwarks
+Exec=qwarks-notes
+Icon=accessories-text-editor
+Terminal=false
+Categories=Office;Utility;TextEditor;
+Keywords=notes;markdown;notebook;memo;todo;qwarks;
+StartupNotify=true

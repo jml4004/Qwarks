@@ -1,0 +1,6 @@
+usr/bin/qwarks-shell
+usr/bin/qwarks-session
+usr/share/wayland-sessions/qwarks-wayland.desktop
+usr/share/qwarks/wayfire.ini
+usr/share/backgrounds/qwarks/wallpaper.svg
+usr/share/sddm/themes/qwarks/*

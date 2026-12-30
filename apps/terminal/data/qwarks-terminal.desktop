@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Qwarks Terminal
+GenericName=Terminal Emulator
+Comment=Lightweight native Qt 6 terminal emulator for Qwarks
+Exec=qwarks-terminal
+Icon=utilities-terminal
+Terminal=false
+Type=Application
+Categories=System;TerminalEmulator;
+StartupNotify=true

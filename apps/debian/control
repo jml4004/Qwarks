@@ -1,0 +1,43 @@
+Source: qwarks-apps
+Section: x11
+Priority: optional
+Maintainer: Qwarks Maintainers <maintainers@qwarks.local>
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake (>= 3.22),
+ ninja-build,
+ pkgconf,
+ qt6-base-dev,
+ qt6-declarative-dev,
+ qt6-wayland-dev,
+ qt6-svg-dev,
+ qt6-multimedia-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: qwarks-apps
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ qt6-wayland,
+ libqt6svg6,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-layouts,
+ qml6-module-qtquick-window,
+ qml6-module-qtquick-effects,
+ qml6-module-qtquick-templates,
+ qml6-module-qtmultimedia,
+ python3,
+ grim,
+ slurp
+Recommends:
+ wf-recorder,
+ p7zip-full,
+ flatpak
+Description: Native Qt 6 / QML desktop application suite for Qwarks
+ Bundles the 15 lightweight native Qt 6 / QML applications designed for the
+ Qwarks desktop environment: Files, Terminal, Text Editor, Calculator,
+ Photos, Music, Videos, System Settings, System Monitor, Software Center,
+ Capture, Clock, Notes, Archive Manager, and First-Run Welcome Assistant.

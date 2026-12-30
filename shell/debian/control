@@ -1,0 +1,72 @@
+Source: qwarks-shell
+Section: x11
+Priority: optional
+Maintainer: Qwarks Maintainers <maintainers@qwarks.local>
+Build-Depends:
+ debhelper-compat (= 13),
+ cmake (>= 3.22),
+ ninja-build,
+ pkgconf,
+ qt6-base-dev,
+ qt6-declarative-dev,
+ qt6-wayland-dev,
+ qt6-svg-dev,
+ liblayershellqtinterface-dev
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: qwarks-shell
+Architecture: any
+Depends:
+ ${shlibs:Depends},
+ ${misc:Depends},
+ qt6-wayland,
+ libqt6svg6,
+ liblayershellqtinterface6,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-layouts,
+ qml6-module-qtquick-window,
+ qml6-module-qtquick-effects,
+ qml6-module-qtquick-templates,
+ wayfire,
+ swaybg
+Description: Lightweight Deepin-inspired Wayland desktop shell for Qwarks
+ Qwarks Shell is a clean, lightweight Qt 6 / QML desktop shell designed for
+ Wayland compositors such as Wayfire, providing a floating Fashion-style dock,
+ app launcher, and slide-out Control Center.
+
+Package: qwarks-desktop
+Architecture: all
+Depends:
+ ${misc:Depends},
+ qwarks-shell,
+ qwarks-apps,
+ wayfire,
+ sddm,
+ pipewire,
+ pipewire-pulse,
+ wireplumber,
+ network-manager,
+ bluez,
+ brightnessctl,
+ lxqt-policykit,
+ xdg-desktop-portal-wlr,
+ xdg-utils,
+ wl-clipboard,
+ grim,
+ slurp,
+ swaylock,
+ swayidle,
+ papirus-icon-theme,
+ fonts-inter,
+ fonts-noto-core,
+ python3
+Recommends:
+ wf-recorder,
+ p7zip-full,
+ flatpak
+Description: Qwarks Desktop Environment metapackage
+ Metapackage installing the lightweight Qwarks Wayland desktop environment,
+ Wayfire compositor, audio/network plumbing, icons, fonts, and minimal core
+ utilities on Debian Testing.

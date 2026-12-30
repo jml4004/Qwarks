@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Qwarks Photos
+GenericName=Photo Editor
+Comment=Lightweight native Qt 6 photo viewer and editor for Qwarks
+Exec=qwarks-photos %F
+Icon=image-viewer
+Terminal=false
+Type=Application
+Categories=Graphics;2DGraphics;RasterGraphics;Photography;
+MimeType=image/png;image/jpeg;image/webp;image/bmp;image/gif;image/svg+xml;
+StartupNotify=true

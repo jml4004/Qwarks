@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Qwarks Capture
+GenericName=Screenshot & Screen Recorder
+Comment=Take screenshots and record your screen in Qwarks
+Exec=qwarks-capture
+Icon=applets-screenshooter
+Terminal=false
+Categories=Utility;Graphics;AudioVideo;
+Keywords=screenshot;capture;record;screen;grim;slurp;wf-recorder;qwarks;
+StartupNotify=true

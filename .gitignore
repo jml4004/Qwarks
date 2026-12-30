@@ -1,0 +1,18 @@
+# Build artifacts
+shell/build/
+shell/obj-*/
+apps/*/build/
+apps/debian/build-apps/
+*/debian/.debhelper/
+*/debian/debhelper-build-stamp
+*/debian/files
+*/debian/*.substvars
+*/debian/qwarks-*/
+dist/
+iso/work/
+*.deb
+*.buildinfo
+*.changes
+*.iso
+.cache/
+compile_commands.json

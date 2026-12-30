@@ -1,0 +1,72 @@
+name: Build Qwarks ISO (Debian Testing amd64)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-debs:
+    runs-on: ubuntu-latest
+    container:
+      image: debian:testing
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Qt 6 & Debian packaging dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential cmake ninja-build pkgconf debhelper devscripts \
+            qt6-base-dev qt6-declarative-dev qt6-wayland-dev qt6-svg-dev \
+            qt6-multimedia-dev liblayershellqtinterface-dev
+
+      - name: Build qwarks-shell, qwarks-apps & qwarks-desktop .deb packages
+        run: |
+          mkdir -p dist/debs
+          chmod +x shell/debian/rules apps/debian/rules
+          (cd shell && dpkg-buildpackage -us -uc -b)
+          (cd apps && JOBS=$(nproc) dpkg-buildpackage -us -uc -b)
+          mv qwarks-*.deb dist/debs/
+          ls -lh dist/debs/
+          dpkg-deb --contents dist/debs/qwarks-apps_*_amd64.deb | head -n 40
+
+      - name: Upload .deb packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: qwarks-debs-amd64
+          path: dist/debs/*.deb
+
+  build-live-iso:
+    needs: build-debs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built .deb packages
+        uses: actions/download-artifact@v4
+        with:
+          name: qwarks-debs-amd64
+          path: dist/debs
+
+      - name: Install live-build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debian-archive-keyring debootstrap live-build squashfs-tools xorriso dosfstools mtools
+
+      - name: Build Debian Testing amd64 Live ISO
+        run: |
+          sudo ./iso/build-iso.sh
+          (cd dist && sha256sum *.iso > SHA256SUMS)
+          ls -lh dist/
+
+      - name: Upload Live ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qwarks-testing-amd64-iso
+          path: |
+            dist/*.iso
+            dist/SHA256SUMS

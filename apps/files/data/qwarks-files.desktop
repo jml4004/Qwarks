@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Qwarks Files
+GenericName=File Manager
+Comment=Browse and manage files on Qwarks
+Exec=qwarks-files %U
+Icon=system-file-manager
+Terminal=false
+Type=Application
+Categories=System;FileTools;FileManager;
+MimeType=inode/directory;
+StartupNotify=true

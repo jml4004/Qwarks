@@ -1,0 +1,16 @@
+[SddmGreeterTheme]
+Name=Qwarks
+Description=Lightweight Deepin-inspired frosted glass Qt 6 login theme for Qwarks
+Author=Qwarks Maintainers
+Copyright=(c) 2026 Qwarks Project
+License=MIT
+Type=sddm-theme
+Version=0.1.0
+Website=https://github.com/
+Screenshot=
+MainScript=Main.qml
+ConfigFile=theme.conf
+TranslationsDirectory=translations
+Theme-Id=qwarks
+Theme-API=2.0
+QtVersion=6
