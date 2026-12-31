@@ -72,7 +72,7 @@ lb config \
     --iso-application "$DISTRO_NAME" \
     --iso-publisher "$DISTRO_NAME Project" \
     --iso-volume "${DISTRO_ID^^}_${DISTRO_VERSION}" \
-    --bootappend-live "boot=live components quiet splash username=${LIVE_USERNAME} hostname=${LIVE_HOSTNAME}"
+    --bootappend-live "boot=live components quiet splash username=${LIVE_USERNAME} hostname=${LIVE_HOSTNAME} live-config.nocomponents=sddm"
 
 # Copy custom package lists, chroot overlays, and hooks
 cp -r "$ROOT_DIR/iso/config/"* "$WORK_DIR/config/"

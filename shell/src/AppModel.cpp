@@ -263,13 +263,19 @@ void AppModel::buildDockApps()
 
     const QVector<FavoriteSpec> favorites = {
         { QStringLiteral("Files"), QStringLiteral("system-file-manager"), QStringLiteral("qwarks-files"),
-          { QStringLiteral("qwarks-files"), QStringLiteral("pcmanfm-qt"), QStringLiteral("thunar"), QStringLiteral("org.gnome.Nautilus"), QStringLiteral("dolphin") } },
+          { QStringLiteral("qwarks-files") } },
         { QStringLiteral("Terminal"), QStringLiteral("utilities-terminal"), QStringLiteral("qwarks-terminal"),
-          { QStringLiteral("qwarks-terminal"), QStringLiteral("foot"), QStringLiteral("alacritty"), QStringLiteral("kitty"), QStringLiteral("org.gnome.Terminal"), QStringLiteral("xterm") } },
-        { QStringLiteral("Browser"), QStringLiteral("web-browser"), QStringLiteral("xdg-open https://debian.org"),
-          { QStringLiteral("firefox-esr"), QStringLiteral("firefox"), QStringLiteral("chromium"), QStringLiteral("brave-browser") } },
-        { QStringLiteral("Editor"), QStringLiteral("accessories-text-editor"), QStringLiteral("qwarks-editor"),
-          { QStringLiteral("qwarks-editor"), QStringLiteral("featherpad"), QStringLiteral("mousepad"), QStringLiteral("org.gnome.TextEditor"), QStringLiteral("kate"), QStringLiteral("code") } },
+          { QStringLiteral("qwarks-terminal") } },
+        { QStringLiteral("Software"), QStringLiteral("system-software-install"), QStringLiteral("qwarks-store"),
+          { QStringLiteral("qwarks-store") } },
+        { QStringLiteral("Notes"), QStringLiteral("accessories-text-editor"), QStringLiteral("qwarks-notes"),
+          { QStringLiteral("qwarks-notes"), QStringLiteral("qwarks-editor") } },
+        { QStringLiteral("Photos"), QStringLiteral("image-x-generic"), QStringLiteral("qwarks-photos"),
+          { QStringLiteral("qwarks-photos") } },
+        { QStringLiteral("Settings"), QStringLiteral("preferences-system"), QStringLiteral("qwarks-settings"),
+          { QStringLiteral("qwarks-settings") } },
+        { QStringLiteral("Monitor"), QStringLiteral("utilities-system-monitor"), QStringLiteral("qwarks-monitor"),
+          { QStringLiteral("qwarks-monitor") } },
     };
 
     for (const auto &fav : favorites) {
@@ -302,9 +308,9 @@ bool AppModel::launch(const QString &execCommand, bool inTerminal) const
     }
 
     if (inTerminal) {
-        const QString term = QStandardPaths::findExecutable(QStringLiteral("foot")).isEmpty()
-            ? QStringLiteral("x-terminal-emulator")
-            : QStringLiteral("foot");
+        const QString term = !QStandardPaths::findExecutable(QStringLiteral("qwarks-terminal")).isEmpty()
+            ? QStringLiteral("qwarks-terminal")
+            : QStringLiteral("x-terminal-emulator");
         return QProcess::startDetached(term, { QStringLiteral("-e"), QStringLiteral("sh"), QStringLiteral("-c"), execCommand });
     }
 

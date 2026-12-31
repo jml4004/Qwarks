@@ -2,6 +2,7 @@
 qwarks-desktop
 qwarks-apps
 wayfire
+xwayland
 sddm
 swaybg
 swaylock
@@ -17,6 +18,15 @@ wf-recorder
 p7zip-full
 flatpak
 python3
+librsvg2-common
+libqt6svg6
+qt6-image-formats-plugins
+qml6-module-qtquick-controls
+qml6-module-qtquick-layouts
+qml6-module-qtquick-window
+qml6-module-qtquick-effects
+qml6-module-qtquick-templates
+qml6-module-qtmultimedia
 papirus-icon-theme
 fonts-inter
 fonts-noto-core

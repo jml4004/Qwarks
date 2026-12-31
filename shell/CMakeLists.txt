@@ -89,7 +89,9 @@ install(FILES session/wayfire.ini
     DESTINATION ${CMAKE_INSTALL_DATADIR}/qwarks
 )
 
-install(FILES resources/wallpaper.svg
+install(FILES
+    resources/wallpaper.svg
+    resources/wallpaper.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/backgrounds/qwarks
 )
 

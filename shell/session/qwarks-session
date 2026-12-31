@@ -10,10 +10,17 @@ export MOZ_ENABLE_WAYLAND=1
 export SDL_VIDEODRIVER=wayland
 export _JAVA_AWT_WM_NONREPARENTING=1
 
+# Ensure reliable rendering & visible mouse cursor in both VMs and bare metal
+export WLR_NO_HARDWARE_CURSORS=1
+export WLR_RENDERER_ALLOW_SOFTWARE=1
+
 USER_WF_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/qwarks/wayfire.ini"
 if [ ! -f "$USER_WF_CFG" ]; then
     mkdir -p "$(dirname "$USER_WF_CFG")"
     cp /usr/share/qwarks/wayfire.ini "$USER_WF_CFG"
 fi
 
-exec wayfire -c "$USER_WF_CFG"
+LOG_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"
+mkdir -p "$LOG_DIR"
+
+exec wayfire -c "$USER_WF_CFG" > "$LOG_DIR/qwarks-session.log" 2>&1

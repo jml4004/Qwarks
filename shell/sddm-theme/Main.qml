@@ -723,6 +723,16 @@ Item {
                     color: root.textSecondary
                 }
             }
+
+            Text {
+                visible: root.currentUserName === "qwarks" && root.errorMessage.length === 0 && !root.loggingIn
+                Layout.alignment: Qt.AlignHCenter
+                text: "Live session password: live"
+                font.family: root.fontFamily
+                font.pixelSize: 11
+                color: root.textSecondary
+                opacity: 0.78
+            }
         }
     }
 

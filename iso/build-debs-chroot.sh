@@ -13,6 +13,10 @@ SUITE="${DEBIAN_SUITE:-trixie}"
 MIRROR="${DEBIAN_MIRROR:-https://deb.debian.org/debian}"
 CHROOT_DIR="$ROOT_DIR/iso/build-chroot-${SUITE}-${ARCH}"
 DEB_DIR="$ROOT_DIR/dist/debs"
+SHELL_ONLY=0
+if [[ "${1:-}" == "--shell-only" ]]; then
+    SHELL_ONLY=1
+fi
 
 if [[ $EUID -ne 0 ]]; then
     echo "Error: run as root (sudo ./iso/build-debs-chroot.sh)" >&2
@@ -49,6 +53,7 @@ chroot "$CHROOT_DIR" /usr/bin/env \
     PATH="/usr/sbin:/usr/bin:/sbin:/bin" \
     DEBIAN_FRONTEND=noninteractive \
     DEB_BUILD_OPTIONS=nocheck \
+    SHELL_ONLY="$SHELL_ONLY" \
     bash -euo pipefail -c '
         apt-get update
         apt-get install -y --no-install-recommends \
@@ -60,9 +65,14 @@ chroot "$CHROOT_DIR" /usr/bin/env \
         chmod +x shell/debian/rules apps/debian/rules
         rm -f /work/qwarks-*.deb /work/qwarks-*.buildinfo /work/qwarks-*.changes
         (cd shell && dpkg-buildpackage -us -uc -b)
-        (cd apps && JOBS=$(nproc) dpkg-buildpackage -us -uc -b)
+        if [[ "$SHELL_ONLY" != "1" ]]; then
+            (cd apps && JOBS=$(nproc) dpkg-buildpackage -us -uc -b)
+        fi
         mkdir -p /work/dist/debs
-        rm -f /work/dist/debs/qwarks-*.deb /work/dist/debs/qwarks-*.buildinfo /work/dist/debs/qwarks-*.changes
+        rm -f /work/dist/debs/qwarks-shell_*.deb /work/dist/debs/qwarks-desktop_*.deb /work/dist/debs/qwarks-shell-dbgsym_*.deb
+        if [[ "$SHELL_ONLY" != "1" ]]; then
+            rm -f /work/dist/debs/qwarks-apps_*.deb /work/dist/debs/qwarks-apps-dbgsym_*.deb
+        fi
         mv -f /work/qwarks-*.deb /work/qwarks-*.buildinfo /work/qwarks-*.changes /work/dist/debs/
         ls -lh /work/dist/debs/
     '

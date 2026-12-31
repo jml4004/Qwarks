@@ -10,10 +10,13 @@ VERSION="0.1.0 (Charm)"
 VERSION_CODENAME=charm
 ID=qwarks
 ID_LIKE=debian
-HOME_URL="https://github.com/"
+HOME_URL="https://github.com/jml4004/Qwarks"
 EOF
 
 echo "qwarks" > /etc/hostname
+
+# Ensure Qwarks Desktop is the sole default Wayland session in SDDM
+rm -f /usr/share/wayland-sessions/wayfire.desktop
 
 # Enable core desktop & system services
 systemctl enable NetworkManager.service || true

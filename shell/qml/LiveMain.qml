@@ -12,13 +12,16 @@ QtObject {
     // 1. Floating Bottom Dock surface
     property Window dockWindow: Window {
         id: dockWin
-        visible: true
+        visible: false
         color: "transparent"
         flags: Qt.FramelessWindowHint
-        width: Math.max(420, liveDock.implicitWidth + 16)
+        width: Math.max(460, liveDock.implicitWidth + 16)
         height: 70
 
-        Component.onCompleted: LayerHelper.configureLayerWindow(dockWin, "dock", 76)
+        Component.onCompleted: {
+            LayerHelper.configureLayerWindow(dockWin, "dock", 76)
+            dockWin.visible = true
+        }
 
         Dock {
             id: liveDock

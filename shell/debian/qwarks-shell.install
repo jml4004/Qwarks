@@ -3,4 +3,5 @@ usr/bin/qwarks-session
 usr/share/wayland-sessions/qwarks-wayland.desktop
 usr/share/qwarks/wayfire.ini
 usr/share/backgrounds/qwarks/wallpaper.svg
+usr/share/backgrounds/qwarks/wallpaper.png
 usr/share/sddm/themes/qwarks/*

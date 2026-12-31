@@ -102,8 +102,8 @@ GlassPanel {
 
                 Repeater {
                     model: [
-                        { label: "Lock", icon: "🔒", action: "lock" },
-                        { label: "Sleep", icon: "🌙", action: "suspend" },
+                        { label: "Lock", icon: "⛨", action: "lock" },
+                        { label: "Log Out", icon: "↪", action: "logout" },
                         { label: "Restart", icon: "↻", action: "reboot" },
                         { label: "Power", icon: "⏻", action: "poweroff" }
                     ]
@@ -378,7 +378,7 @@ GlassPanel {
             Layout.fillWidth: true
 
             Text {
-                text: "Qwarks Desktop · Debian Testing"
+                text: "Qwarks Desktop · Debian 13"
                 font.family: root.theme.fontFamily
                 font.pixelSize: 11
                 color: root.theme.textSecondary
