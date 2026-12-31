@@ -7,7 +7,7 @@ APPS := files terminal editor calculator photos music videos \
 
 BUILD_ROOT := $(CURDIR)/debian/build-apps
 STAGE_DIR  := $(CURDIR)/debian/qwarks-apps
-JOBS       ?= 2
+JOBS       ?= $(shell nproc)
 
 %:
 	dh $@
