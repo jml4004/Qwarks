@@ -1,4 +1,4 @@
-qwarks-apps (0.1.0) testing; urgency=medium
+qwarks-apps (0.1.0) trixie; urgency=medium
 
   * Initial release bundling all 15 native Qt 6 / QML apps for Qwarks:
     files, terminal, editor, calculator, photos, music, videos, settings,

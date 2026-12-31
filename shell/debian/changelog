@@ -1,4 +1,4 @@
-qwarks-shell (0.1.0) testing; urgency=medium
+qwarks-shell (0.1.0) trixie; urgency=medium
 
   * Initial release of Qwarks lightweight Deepin-inspired Wayland shell.
 

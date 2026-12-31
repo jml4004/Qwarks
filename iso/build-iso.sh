@@ -6,7 +6,7 @@ source "$ROOT_DIR/distro.conf"
 
 # Allow env overrides (e.g. DEBIAN_ARCH=arm64 ./iso/build-iso.sh)
 ARCH="${DEBIAN_ARCH:-amd64}"
-SUITE="${DEBIAN_SUITE:-testing}"
+SUITE="${DEBIAN_SUITE:-trixie}"
 MIRROR="${DEBIAN_MIRROR:-https://deb.debian.org/debian}"
 WORK_DIR="$ROOT_DIR/iso/work"
 OUT_DIR="$ROOT_DIR/dist"

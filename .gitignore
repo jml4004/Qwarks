@@ -10,6 +10,7 @@ apps/debian/build-apps/
 */debian/qwarks-*/
 dist/
 iso/work/
+iso/build-chroot-*/
 *.deb
 *.buildinfo
 *.changes

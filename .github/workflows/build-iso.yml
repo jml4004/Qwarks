@@ -1,4 +1,4 @@
-name: Build Qwarks ISO (Debian Testing amd64)
+name: Build Qwarks ISO (Debian 13 Trixie amd64)
 
 on:
   push:
@@ -20,10 +20,10 @@ jobs:
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /usr/local/share/boost
           df -h
 
-      - name: Build qwarks-shell, qwarks-apps & qwarks-desktop .deb packages (Debian Testing)
+      - name: Build qwarks-shell, qwarks-apps & qwarks-desktop .deb packages (Debian 13 Trixie)
         run: |
           mkdir -p dist/debs
-          docker run --rm -v "$PWD:/work" -w /work debian:testing bash -euo pipefail -c '
+          docker run --rm -v "$PWD:/work" -w /work debian:trixie bash -euo pipefail -c '
             apt-get update
             DEBIAN_FRONTEND=noninteractive apt-get install -y \
               build-essential cmake ninja-build pkgconf debhelper devscripts \
@@ -41,7 +41,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y debian-archive-keyring debootstrap live-build squashfs-tools xorriso dosfstools mtools
 
-      - name: Build Debian Testing amd64 Live ISO
+      - name: Build Debian 13 Trixie amd64 Live ISO
         run: |
           sudo ./iso/build-iso.sh
           (cd dist && sha256sum *.iso > SHA256SUMS)
@@ -52,8 +52,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="latest"
-          TITLE="Qwarks 0.1.0 (Debian Testing amd64)"
-          NOTES="Automated Debian Testing amd64 Live ISO build containing qwarks-shell, SDDM login theme, and all 15 native Qt 6 apps."
+          TITLE="Qwarks 0.1.0 (Debian 13 Trixie amd64)"
+          NOTES="Automated Debian 13 (Trixie) amd64 Live ISO build containing Wayfire, qwarks-shell, SDDM login theme, and all 15 native Qt 6 apps."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/*.iso dist/SHA256SUMS --clobber
           else
