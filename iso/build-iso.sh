@@ -113,11 +113,14 @@ if [[ "$ARCH" == "arm64" ]]; then
     sed -i 's/linux-image-amd64/linux-image-arm64/g' "$WORK_DIR/config/package-lists/core.list.chroot"
 fi
 
-# Inject locally built Qwarks .deb packages into live-build chroot
+# Inject locally built Qwarks .deb packages (and any extra .deb apps like Horizon Mail) into live-build chroot
 mkdir -p "$WORK_DIR/config/packages.chroot"
 cp "$DEB_DIR"/qwarks-shell_*_"$ARCH".deb "$WORK_DIR/config/packages.chroot/"
 cp "$DEB_DIR"/qwarks-apps_*_"$ARCH".deb "$WORK_DIR/config/packages.chroot/"
 cp "$DEB_DIR"/qwarks-desktop_*_all.deb "$WORK_DIR/config/packages.chroot/"
+if [[ -d "$DEB_DIR/extra" ]]; then
+    cp -f "$DEB_DIR/extra/"*.deb "$WORK_DIR/config/packages.chroot/" 2>/dev/null || true
+fi
 
 chmod +x "$WORK_DIR/config/hooks/live/"*.hook.chroot
 
