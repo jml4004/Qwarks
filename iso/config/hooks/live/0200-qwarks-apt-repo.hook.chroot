@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+
+# Configure the Qwarks APT repository AFTER live-build finishes chroot apt-get installs,
+# avoiding chicken-and-egg failures when building an ISO before publishing to GitHub Pages.
+if [ -f /usr/share/keyrings/qwarks-archive-keyring.gpg ]; then
+    mkdir -p /etc/apt/sources.list.d
+    cat <<'EOF' > /etc/apt/sources.list.d/qwarks.sources
+Types: deb
+URIs: https://jml4004.github.io/qwarks-repo
+Suites: charm
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/qwarks-archive-keyring.gpg
+EOF
+fi

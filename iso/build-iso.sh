@@ -165,9 +165,8 @@ fi
 
 # Warn cleanly if APT repo public keyring hasn't been generated yet
 if [[ ! -f "$WORK_DIR/config/includes.chroot/usr/share/keyrings/qwarks-archive-keyring.gpg" ]]; then
-    echo "Notice: No Qwarks APT GPG keyring found yet — removing qwarks.sources from this ISO." >&2
+    echo "Notice: No Qwarks APT GPG keyring found yet — OTA repo source will be skipped for this ISO." >&2
     echo "        Run ./repo/init-gpg-key.sh before build-iso.sh to enable automatic OTA updates." >&2
-    rm -f "$WORK_DIR/config/includes.chroot/etc/apt/sources.list.d/qwarks.sources"
 fi
 
 chmod +x "$WORK_DIR/config/hooks/live/"*.hook.chroot

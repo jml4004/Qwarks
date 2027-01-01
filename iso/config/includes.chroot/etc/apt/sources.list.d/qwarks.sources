@@ -1,6 +1,0 @@
-Types: deb
-URIs: https://jml4004.github.io/qwarks-repo
-Suites: charm
-Components: main
-Architectures: amd64
-Signed-By: /usr/share/keyrings/qwarks-archive-keyring.gpg
