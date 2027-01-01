@@ -24,6 +24,8 @@ wpasupplicant
 bluez
 pipewire
 pipewire-pulse
+pipewire-alsa
+libspa-0.2-bluetooth
 wireplumber
 firmware-linux-free
 mesa-vulkan-drivers

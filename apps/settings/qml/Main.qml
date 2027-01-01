@@ -246,8 +246,13 @@ ApplicationWindow {
                         RowLayout {
                             Layout.fillWidth: true
                             Text { text: "Screen Brightness"; font.family: win.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; color: win.textPrimary; Layout.preferredWidth: 140 }
-                            Slider { Layout.fillWidth: true; from: 5; to: 100; stepSize: 1; value: Settings.brightness; onMoved: Settings.brightness = Math.round(value) }
-                            Text { text: Settings.brightness + "%"; font.family: win.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: win.accent; Layout.preferredWidth: 42; horizontalAlignment: Text.AlignRight }
+                            Slider { Layout.fillWidth: true; enabled: Settings.hasBacklight; from: 5; to: 100; stepSize: 1; value: Settings.brightness; onMoved: Settings.brightness = Math.round(value) }
+                            Text { text: Settings.hasBacklight ? (Settings.brightness + "%") : "N/A"; font.family: win.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: Settings.hasBacklight ? win.accent : win.textSecondary; Layout.preferredWidth: 42; horizontalAlignment: Text.AlignRight }
+                        }
+                        Text {
+                            visible: !Settings.hasBacklight
+                            text: "No hardware backlight detected (normal on VMs and external monitors; works automatically on laptops)."
+                            font.family: win.uiFont; font.pixelSize: 11; color: win.textSecondary; wrapMode: Text.WordWrap; Layout.fillWidth: true
                         }
                     }
 
@@ -315,12 +320,84 @@ ApplicationWindow {
                         Text { text: "Available Wi-Fi Networks"; font.family: win.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold; color: win.textPrimary }
                         Repeater {
                             model: Settings.wifiNetworks
-                            delegate: RowLayout {
+                            delegate: Rectangle {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                Text { text: modelData.ssid; font.family: win.uiFont; font.pixelSize: 13; font.weight: modelData.active ? Font.DemiBold : Font.Normal; color: modelData.active ? win.accent : win.textPrimary }
-                                Item { Layout.fillWidth: true }
-                                Text { text: modelData.security + " · " + modelData.signal + "%"; font.family: win.uiFont; font.pixelSize: 11; color: win.textSecondary }
+                                Layout.preferredHeight: 46
+                                radius: 10
+                                color: wifiRowMa.containsMouse ? win.inputBg : "transparent"
+                                border.width: modelData.active ? 1 : 0
+                                border.color: win.accent
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 10
+
+                                    ColumnLayout {
+                                        spacing: 1
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: modelData.ssid
+                                            font.family: win.uiFont
+                                            font.pixelSize: 13
+                                            font.weight: modelData.active ? Font.DemiBold : Font.Medium
+                                            color: modelData.active ? win.accent : win.textPrimary
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                        Text {
+                                            text: (modelData.active ? "Connected · " : "") + modelData.security + " · Signal " + modelData.signal + "%"
+                                            font.family: win.uiFont
+                                            font.pixelSize: 11
+                                            color: win.textSecondary
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredHeight: 28
+                                        Layout.preferredWidth: modelData.active ? 92 : 78
+                                        radius: 8
+                                        color: modelData.active ? "transparent" : win.accent
+                                        border.width: modelData.active ? 1 : 0
+                                        border.color: win.borderCol
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData.active ? "Disconnect" : "Connect"
+                                            font.family: win.uiFont
+                                            font.pixelSize: 11
+                                            font.weight: Font.DemiBold
+                                            color: modelData.active ? win.textPrimary : "#FFFFFF"
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (modelData.active) {
+                                                    Settings.disconnectWifi(modelData.ssid)
+                                                } else if (modelData.security === "Open" || modelData.security === "--") {
+                                                    Settings.connectWifi(modelData.ssid, "")
+                                                } else {
+                                                    wifiDialog.targetSsid = modelData.ssid
+                                                    wifiDialog.targetSecurity = modelData.security
+                                                    wifiPwdInput.text = ""
+                                                    wifiDialog.open = true
+                                                    wifiPwdInput.forceActiveFocus()
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: wifiRowMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.NoButton
+                                }
                             }
                         }
                     }
@@ -356,6 +433,11 @@ ApplicationWindow {
                                 Text { text: modelData.name; font.family: win.uiFont; font.pixelSize: 13; color: win.textPrimary }
                                 Item { Layout.fillWidth: true }
                                 Text { text: modelData.mac; font.family: "monospace"; font.pixelSize: 11; color: win.textSecondary }
+                                Rectangle {
+                                    Layout.preferredHeight: 26; Layout.preferredWidth: 74; radius: 7; color: win.accent
+                                    Text { anchors.centerIn: parent; text: "Connect"; font.family: win.uiFont; font.pixelSize: 11; font.weight: Font.Medium; color: "#FFFFFF" }
+                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.connectBluetooth(modelData.mac) }
+                                }
                             }
                         }
                         Text { visible: Settings.bluetoothDevices.length === 0; text: "No paired Bluetooth devices found"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
@@ -492,7 +574,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 spacing: 3
                                 Text { text: Settings.systemInfo.distro; font.family: win.uiFont; font.pixelSize: 20; font.weight: Font.DemiBold; color: win.textPrimary }
-                                Text { text: "A lightweight, frosted-glass Debian Testing Linux desktop"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
+                                Text { text: "A lightweight, frosted-glass Debian 13 (Trixie) Linux desktop"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
                             }
                         }
 
@@ -522,8 +604,136 @@ ApplicationWindow {
         }
     }
 
+    // In-app Wi-Fi Password Dialog
+    Rectangle {
+        id: wifiDialog
+        anchors.fill: parent
+        visible: open
+        enabled: open
+        z: 90
+        color: "#800B111C"
+
+        property bool open: false
+        property string targetSsid: ""
+        property string targetSecurity: ""
+        property bool showPwd: false
+
+        MouseArea { anchors.fill: parent; onClicked: wifiDialog.open = false }
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: 380
+            height: wifiDlgCol.implicitHeight + 40
+            radius: 16
+            color: win.cardBg
+            border.width: 1
+            border.color: win.borderCol
+
+            MouseArea { anchors.fill: parent }
+
+            ColumnLayout {
+                id: wifiDlgCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.margins: 20
+                spacing: 12
+
+                Text {
+                    text: "Connect to " + wifiDialog.targetSsid
+                    font.family: win.uiFont
+                    font.pixelSize: 16
+                    font.weight: Font.DemiBold
+                    color: win.textPrimary
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                Text {
+                    text: "Enter the Wi-Fi password (" + wifiDialog.targetSecurity + "). Leave blank to use a saved password."
+                    font.family: win.uiFont
+                    font.pixelSize: 11
+                    color: win.textSecondary
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 38
+                    radius: 10
+                    color: win.inputBg
+                    border.width: 1
+                    border.color: wifiPwdInput.activeFocus ? win.accent : win.borderCol
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 8
+                        spacing: 6
+
+                        TextInput {
+                            id: wifiPwdInput
+                            Layout.fillWidth: true
+                            color: win.textPrimary
+                            font.family: win.uiFont
+                            font.pixelSize: 13
+                            echoMode: wifiDialog.showPwd ? TextInput.Normal : TextInput.Password
+                            selectByMouse: true
+                            clip: true
+                            onAccepted: {
+                                Settings.connectWifi(wifiDialog.targetSsid, wifiPwdInput.text)
+                                wifiDialog.open = false
+                            }
+                        }
+
+                        Text {
+                            text: wifiDialog.showPwd ? "Hide" : "Show"
+                            font.family: win.uiFont
+                            font.pixelSize: 11
+                            font.weight: Font.Medium
+                            color: win.accent
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: wifiDialog.showPwd = !wifiDialog.showPwd
+                            }
+                        }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        Layout.preferredHeight: 34; Layout.preferredWidth: 82; radius: 9
+                        color: "transparent"; border.width: 1; border.color: win.borderCol
+                        Text { anchors.centerIn: parent; text: "Cancel"; font.family: win.uiFont; font.pixelSize: 12; color: win.textPrimary }
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: wifiDialog.open = false }
+                    }
+
+                    Rectangle {
+                        Layout.preferredHeight: 34; Layout.preferredWidth: 96; radius: 9
+                        color: win.accent
+                        Text { anchors.centerIn: parent; text: "Connect"; font.family: win.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#FFFFFF" }
+                        MouseArea {
+                            anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                Settings.connectWifi(wifiDialog.targetSsid, wifiPwdInput.text)
+                                wifiDialog.open = false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Rectangle {
         visible: win.toastText.length > 0
+        z: 100
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 20
         height: 34; width: tLbl.implicitWidth + 28; radius: 17
         color: win.toastError ? win.danger : (win.dark ? "#E61E2940" : "#E6141B29")

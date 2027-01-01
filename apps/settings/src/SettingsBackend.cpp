@@ -22,12 +22,15 @@ void runCmdAsync(QObject *ctx, const QString &prog, const QStringList &args,
                  const std::function<void(int, const QString &)> &cb)
 {
     if (QStandardPaths::findExecutable(prog).isEmpty()) {
+        if (cb) cb(-1, QStringLiteral("Command not found: ") + prog);
         return;
     }
     auto *p = new QProcess(ctx);
     QObject::connect(p, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
                      ctx, [p, cb](int code, QProcess::ExitStatus) {
-        const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
+        QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed();
+        const QString err = QString::fromUtf8(p->readAllStandardError()).trimmed();
+        if (out.isEmpty() && !err.isEmpty()) out = err;
         p->deleteLater();
         if (cb) cb(code, out);
     });
@@ -116,9 +119,16 @@ void SettingsBackend::setBrightness(int pct)
     if (m_brightness == pct) return;
     m_brightness = pct;
     emit displaysChanged();
-    if (!QStandardPaths::findExecutable(QStringLiteral("brightnessctl")).isEmpty()) {
-        QProcess::startDetached(QStringLiteral("brightnessctl"), { QStringLiteral("set"), QString::number(pct) + QStringLiteral("%") });
+    if (!m_hasBacklight) {
+        emit statusToast(QStringLiteral("No hardware backlight detected on this display (VM or external monitor)"), true);
+        return;
     }
+    runCmdAsync(this, QStringLiteral("brightnessctl"), { QStringLiteral("set"), QString::number(pct) + QStringLiteral("%") },
+                [this](int code, const QString &out) {
+        if (code != 0) {
+            emit statusToast(out.isEmpty() ? QStringLiteral("Could not adjust brightness") : out, true);
+        }
+    });
 }
 
 void SettingsBackend::setVolume(int pct)
@@ -219,12 +229,44 @@ void SettingsBackend::connectWifi(const QString &ssid, const QString &password)
         args << QStringLiteral("password") << password;
     }
     emit statusToast(QStringLiteral("Connecting to %1...").arg(ssid));
-    runCmdAsync(this, QStringLiteral("nmcli"), args, [this, ssid](int code, const QString &) {
+    runCmdAsync(this, QStringLiteral("nmcli"), args, [this, ssid](int code, const QString &out) {
         if (code == 0) {
             emit statusToast(QStringLiteral("Connected to %1").arg(ssid));
+            loadNetworkInterfaces();
             scanWifi();
         } else {
-            emit statusToast(QStringLiteral("Could not connect to %1").arg(ssid), true);
+            emit statusToast(out.isEmpty() ? QStringLiteral("Could not connect to %1").arg(ssid) : out, true);
+        }
+    });
+}
+
+void SettingsBackend::disconnectWifi(const QString &ssid)
+{
+    if (ssid.trimmed().isEmpty()) return;
+    emit statusToast(QStringLiteral("Disconnecting from %1...").arg(ssid));
+    runCmdAsync(this, QStringLiteral("nmcli"), { QStringLiteral("connection"), QStringLiteral("down"), ssid },
+                [this, ssid](int code, const QString &out) {
+        if (code == 0) {
+            emit statusToast(QStringLiteral("Disconnected from %1").arg(ssid));
+            loadNetworkInterfaces();
+            scanWifi();
+        } else {
+            emit statusToast(out.isEmpty() ? QStringLiteral("Could not disconnect") : out, true);
+        }
+    });
+}
+
+void SettingsBackend::connectBluetooth(const QString &mac)
+{
+    if (mac.trimmed().isEmpty()) return;
+    emit statusToast(QStringLiteral("Connecting to %1...").arg(mac));
+    runCmdAsync(this, QStringLiteral("bluetoothctl"), { QStringLiteral("connect"), mac },
+                [this, mac](int code, const QString &out) {
+        if (code == 0) {
+            emit statusToast(QStringLiteral("Connected to %1").arg(mac));
+            refreshBluetooth();
+        } else {
+            emit statusToast(out.isEmpty() ? QStringLiteral("Bluetooth connection failed") : out, true);
         }
     });
 }
@@ -310,9 +352,9 @@ void SettingsBackend::loadSettings()
     QSettings cfg(QStringLiteral("Qwarks"), QStringLiteral("qwarks-desktop"));
     m_darkMode = cfg.value(QStringLiteral("appearance/darkMode"), true).toBool();
     m_accentColor = cfg.value(QStringLiteral("appearance/accentColor"), QStringLiteral("#2697FF")).toString();
-    m_windowOpacity = cfg.value(QStringLiteral("appearance/windowOpacity"), 88).toInt();
+    m_windowOpacity = cfg.value(QStringLiteral("appearance/windowOpacity"), 95).toInt();
     m_blurRadius = cfg.value(QStringLiteral("appearance/blurRadius"), 5).toInt();
-    m_wallpaperPath = cfg.value(QStringLiteral("appearance/wallpaper"), QStringLiteral("/usr/share/backgrounds/qwarks/wallpaper.svg")).toString();
+    m_wallpaperPath = cfg.value(QStringLiteral("appearance/wallpaper"), QStringLiteral("/usr/share/backgrounds/qwarks/wallpaper.png")).toString();
     m_dpmsMinutes = cfg.value(QStringLiteral("power/dpmsMinutes"), 10).toInt();
     m_lockMinutes = cfg.value(QStringLiteral("power/lockMinutes"), 15).toInt();
 }
@@ -387,6 +429,11 @@ void SettingsBackend::loadAudio()
 
 void SettingsBackend::loadBrightness()
 {
+    QDir blDir(QStringLiteral("/sys/class/backlight"));
+    m_hasBacklight = blDir.exists() && !blDir.entryList(QDir::Dirs | QDir::NoDotAndDotDot).isEmpty();
+    emit displaysChanged();
+    if (!m_hasBacklight) return;
+
     runCmdAsync(this, QStringLiteral("brightnessctl"), { QStringLiteral("-m"), QStringLiteral("info") },
                 [this](int code, const QString &out) {
         if (code != 0) return;

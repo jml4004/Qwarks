@@ -26,6 +26,7 @@ Depends:
  libqt6svg6,
  qt6-svg-plugins,
  liblayershellqtinterface6,
+ layer-shell-qt,
  qml6-module-qtquick,
  qml6-module-qtquick-controls,
  qml6-module-qtquick-layouts,

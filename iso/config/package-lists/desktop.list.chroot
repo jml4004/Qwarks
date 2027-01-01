@@ -1,6 +1,7 @@
 # Lightweight Wayland desktop foundation & Qwarks native app suite
 qwarks-desktop
 qwarks-apps
+layer-shell-qt
 wayfire
 xwayland
 sddm

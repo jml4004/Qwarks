@@ -1,0 +1,3 @@
+# Allow local desktop users to adjust laptop screen brightness via brightnessctl
+ACTION=="add", SUBSYSTEM=="backlight", RUN+="/bin/chmod 0666 /sys/class/backlight/%k/brightness"
+ACTION=="change", SUBSYSTEM=="backlight", RUN+="/bin/chmod 0666 /sys/class/backlight/%k/brightness"

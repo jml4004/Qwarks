@@ -26,6 +26,7 @@ class SettingsBackend : public QObject
     // Display & Brightness
     Q_PROPERTY(QVariantList displays READ displays NOTIFY displaysChanged)
     Q_PROPERTY(int brightness READ brightness WRITE setBrightness NOTIFY displaysChanged)
+    Q_PROPERTY(bool hasBacklight READ hasBacklight NOTIFY displaysChanged)
 
     // Audio
     Q_PROPERTY(int volume READ volume WRITE setVolume NOTIFY audioChanged)
@@ -69,6 +70,7 @@ public:
 
     QVariantList displays() const { return m_displays; }
     int brightness() const { return m_brightness; }
+    bool hasBacklight() const { return m_hasBacklight; }
     void setBrightness(int pct);
 
     int volume() const { return m_volume; }
@@ -93,8 +95,10 @@ public:
     Q_INVOKABLE void scanWifi();
     Q_INVOKABLE void toggleWifi();
     Q_INVOKABLE void connectWifi(const QString &ssid, const QString &password);
+    Q_INVOKABLE void disconnectWifi(const QString &ssid);
     Q_INVOKABLE void toggleBluetooth();
     Q_INVOKABLE void refreshBluetooth();
+    Q_INVOKABLE void connectBluetooth(const QString &mac);
     Q_INVOKABLE void applyWayfireSettings();
     Q_INVOKABLE void launchApp(const QString &cmd);
 
@@ -132,6 +136,7 @@ private:
 
     QVariantList m_displays;
     int m_brightness = 80;
+    bool m_hasBacklight = false;
 
     int m_volume = 70;
     bool m_muted = false;
