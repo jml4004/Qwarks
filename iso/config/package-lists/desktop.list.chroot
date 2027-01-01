@@ -4,6 +4,13 @@ qwarks-apps
 wayfire
 xwayland
 sddm
+xserver-xorg
+xserver-xorg-input-all
+xserver-xorg-input-libinput
+xserver-xorg-video-all
+libpam-systemd
+udev
+xkb-data
 swaybg
 swaylock
 swayidle
@@ -20,6 +27,7 @@ flatpak
 python3
 librsvg2-common
 libqt6svg6
+qt6-svg-plugins
 qt6-image-formats-plugins
 qml6-module-qtquick-controls
 qml6-module-qtquick-layouts
@@ -28,5 +36,7 @@ qml6-module-qtquick-effects
 qml6-module-qtquick-templates
 qml6-module-qtmultimedia
 papirus-icon-theme
+adwaita-icon-theme
+dmz-cursor-theme
 fonts-inter
 fonts-noto-core
