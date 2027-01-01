@@ -1,13 +1,24 @@
-# Core Debian Testing live system packages
+# Core Debian 13 (Trixie) live system packages
 linux-image-amd64
 live-boot
 live-config
 live-config-systemd
+live-tools
+user-setup
 systemd-sysv
+libpam-systemd
+udev
+dbus
 dbus-user-session
+dbus-x11
+polkitd
+pkexec
+procps
+iproute2
 sudo
 locales
 console-setup
+keyboard-configuration
 network-manager
 wpasupplicant
 bluez
@@ -19,3 +30,7 @@ mesa-vulkan-drivers
 libgl1-mesa-dri
 ca-certificates
 curl
+dosfstools
+e2fsprogs
+btrfs-progs
+squashfs-tools

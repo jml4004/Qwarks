@@ -509,6 +509,10 @@ void SystemBackend::powerAction(const QString &action)
     } else if (action == QStringLiteral("poweroff")) {
         QProcess::startDetached(QStringLiteral("systemctl"), { QStringLiteral("poweroff") });
     } else if (action == QStringLiteral("logout")) {
-        QProcess::startDetached(QStringLiteral("loginctl"), { QStringLiteral("terminate-user"), m_username });
+        // Exit Wayfire cleanly so SDDM restores the login screen immediately
+        QProcess::startDetached(QStringLiteral("sh"), {
+            QStringLiteral("-c"),
+            QStringLiteral("pkill -TERM -x wayfire || loginctl terminate-session \"$XDG_SESSION_ID\"")
+        });
     }
 }

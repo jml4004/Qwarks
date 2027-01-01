@@ -8,14 +8,13 @@ xserver-xorg
 xserver-xorg-input-all
 xserver-xorg-input-libinput
 xserver-xorg-video-all
-libpam-systemd
-udev
 xkb-data
 swaybg
 swaylock
 swayidle
 brightnessctl
-lxqt-policykit
+mate-polkit
+xdg-desktop-portal
 xdg-desktop-portal-wlr
 xdg-utils
 wl-clipboard

@@ -63,6 +63,7 @@ lb config \
     --architecture "$ARCH" \
     --distribution "$SUITE" \
     --archive-areas "main contrib non-free-firmware" \
+    --apt-recommends false \
     --mirror-bootstrap "$MIRROR" \
     --mirror-chroot "$MIRROR" \
     --mirror-binary "$MIRROR" \
