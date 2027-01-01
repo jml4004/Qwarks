@@ -17,11 +17,13 @@ Rules-Requires-Root: no
 
 Package: qwarks-shell
 Architecture: any
+Provides: sddm-theme
 Depends:
  ${shlibs:Depends},
  ${misc:Depends},
  qt6-wayland,
  libqt6svg6,
+ qt6-svg-plugins,
  liblayershellqtinterface6,
  qml6-module-qtquick,
  qml6-module-qtquick-controls,

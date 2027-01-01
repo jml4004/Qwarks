@@ -16,7 +16,7 @@ EOF
 echo "qwarks" > /etc/hostname
 
 # Ensure Qwarks Desktop is the sole default Wayland session in SDDM
-rm -f /usr/share/wayland-sessions/wayfire.desktop
+find /usr/share/wayland-sessions /usr/share/xsessions -maxdepth 1 -type f -name '*.desktop' ! -name 'qwarks-wayland.desktop' -delete 2>/dev/null || true
 
 # Enable core desktop & system services
 systemctl enable NetworkManager.service || true
