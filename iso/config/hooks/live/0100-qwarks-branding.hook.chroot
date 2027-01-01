@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-# Apply Qwarks identity and clean default services inside the live chroot
+# Apply full Qwarks identity across OS metadata, terminals, GRUB, Plymouth, and Calamares
 cat <<'EOF' > /etc/os-release
 PRETTY_NAME="Qwarks 0.1.0 (Charm)"
 NAME="Qwarks"
@@ -13,7 +13,32 @@ ID_LIKE=debian
 HOME_URL="https://github.com/jml4004/Qwarks"
 EOF
 
+cat <<'EOF' > /etc/lsb-release
+DISTRIB_ID=Qwarks
+DISTRIB_RELEASE=0.1.0
+DISTRIB_CODENAME=charm
+DISTRIB_DESCRIPTION="Qwarks 0.1.0 (Charm)"
+EOF
+
+echo "Qwarks 0.1.0 (Charm) \\n \\l" > /etc/issue
+echo "Qwarks 0.1.0 (Charm)" > /etc/issue.net
 echo "qwarks" > /etc/hostname
+
+# Brand GRUB for installed systems too
+if [ -f /etc/default/grub ]; then
+    sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="Qwarks"/' /etc/default/grub || true
+    sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub || true
+fi
+
+# Activate custom Qwarks Plymouth boot splash
+if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plymouth/themes/qwarks ]; then
+    plymouth-set-default-theme -R qwarks || true
+fi
+
+# Activate Qwarks branding inside Calamares installer
+if [ -f /etc/calamares/settings.conf ]; then
+    sed -i 's/^branding:.*/branding: qwarks/' /etc/calamares/settings.conf || true
+fi
 
 # Ensure Qwarks Desktop is the sole default Wayland session in SDDM
 find /usr/share/wayland-sessions /usr/share/xsessions -maxdepth 1 -type f -name '*.desktop' ! -name 'qwarks-wayland.desktop' -delete 2>/dev/null || true

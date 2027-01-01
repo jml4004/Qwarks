@@ -208,7 +208,7 @@ ApplicationWindow {
                                 NotificationManager.sendSampleNotification(
                                     "Qwarks Updates",
                                     "Notification #" + previewWin.demoNotifCounter,
-                                    "Your Debian Testing packages are up to date.",
+                                    "Your Qwarks system packages are up to date.",
                                     "system-software-update"
                                 )
                             }

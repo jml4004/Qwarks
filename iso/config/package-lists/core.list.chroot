@@ -1,4 +1,4 @@
-# Core Debian 13 (Trixie) live system packages
+# Core Qwarks live system packages
 linux-image-amd64
 live-boot
 live-config
@@ -21,6 +21,7 @@ console-setup
 keyboard-configuration
 network-manager
 wpasupplicant
+wireless-regdb
 bluez
 pipewire
 pipewire-pulse
@@ -28,8 +29,15 @@ pipewire-alsa
 libspa-0.2-bluetooth
 wireplumber
 firmware-linux-free
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-mediatek
+firmware-misc-nonfree
 mesa-vulkan-drivers
 libgl1-mesa-dri
+plymouth
+plymouth-themes
 ca-certificates
 curl
 dosfstools

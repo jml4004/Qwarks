@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QProcess>
+#include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
@@ -14,6 +15,26 @@
 AppModel::AppModel(QObject *parent)
     : QAbstractListModel(parent)
 {
+    m_reloadTimer.setSingleShot(true);
+    m_reloadTimer.setInterval(400);
+    connect(&m_reloadTimer, &QTimer::timeout, this, &AppModel::reload);
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this]() {
+        m_reloadTimer.start();
+    });
+
+    const QStringList watchDirs = {
+        QDir::homePath() + QStringLiteral("/.local/share/applications"),
+        QDir::homePath() + QStringLiteral("/.local/share/flatpak/exports/share/applications"),
+        QStringLiteral("/var/lib/flatpak/exports/share/applications"),
+        QStringLiteral("/usr/local/share/applications"),
+        QStringLiteral("/usr/share/applications"),
+    };
+    for (const QString &d : watchDirs) {
+        if (QDir(d).exists()) {
+            m_watcher.addPath(d);
+        }
+    }
+
     reload();
 }
 
@@ -135,6 +156,8 @@ void AppModel::scanApplications()
 
     const QStringList searchDirs = {
         QDir::homePath() + QStringLiteral("/.local/share/applications"),
+        QDir::homePath() + QStringLiteral("/.local/share/flatpak/exports/share/applications"),
+        QStringLiteral("/var/lib/flatpak/exports/share/applications"),
         QStringLiteral("/usr/local/share/applications"),
         QStringLiteral("/usr/share/applications"),
     };
@@ -307,16 +330,27 @@ bool AppModel::launch(const QString &execCommand, bool inTerminal) const
         return false;
     }
 
+    // Never leak qwarks-shell's layer-shell integration to launched desktop apps!
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.remove(QStringLiteral("QT_WAYLAND_SHELL_INTEGRATION"));
+
+    QProcess proc;
+    proc.setProcessEnvironment(env);
+
     if (inTerminal) {
         const QString term = !QStandardPaths::findExecutable(QStringLiteral("qwarks-terminal")).isEmpty()
             ? QStringLiteral("qwarks-terminal")
             : QStringLiteral("x-terminal-emulator");
-        return QProcess::startDetached(term, { QStringLiteral("-e"), QStringLiteral("sh"), QStringLiteral("-c"), execCommand });
+        proc.setProgram(term);
+        proc.setArguments({ QStringLiteral("-e"), QStringLiteral("sh"), QStringLiteral("-c"), execCommand });
+        return proc.startDetached();
     }
 
     const QStringList parts = QProcess::splitCommand(execCommand);
     if (parts.isEmpty()) {
         return false;
     }
-    return QProcess::startDetached(parts.first(), parts.mid(1));
+    proc.setProgram(parts.first());
+    proc.setArguments(parts.mid(1));
+    return proc.startDetached();
 }

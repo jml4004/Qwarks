@@ -172,7 +172,7 @@ void StoreBackend::removePackage(const QString &pkgName)
 
 void StoreBackend::upgradeSystem()
 {
-    runPrivilegedApt(QStringLiteral("Upgrading Debian Testing packages"),
+    runPrivilegedApt(QStringLiteral("Upgrading Qwarks packages"),
                      { QStringLiteral("upgrade"), QStringLiteral("-y") });
 }
 

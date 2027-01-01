@@ -55,7 +55,7 @@ void WelcomeBackend::buildCatalog()
         { QStringLiteral("firefox-esr"), QStringLiteral("Firefox ESR"), QStringLiteral("Browsers"),
           QStringLiteral("APT"), QStringLiteral("firefox-esr"), QStringLiteral("firefox-esr"),
           QStringLiteral("FF"), QStringLiteral("#FF7139"),
-          QStringLiteral("Privacy-first open-source browser with strong Debian Testing security updates."), true },
+          QStringLiteral("Privacy-first open-source browser with automatic security updates."), true },
 
         { QStringLiteral("chromium"), QStringLiteral("Chromium"), QStringLiteral("Browsers"),
           QStringLiteral("APT"), QStringLiteral("chromium"), QStringLiteral("chromium"),

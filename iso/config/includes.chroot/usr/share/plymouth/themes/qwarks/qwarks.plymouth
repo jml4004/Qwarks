@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Qwarks
+Description=Frosted aurora boot splash for Qwarks OS
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/qwarks
+ScriptFile=/usr/share/plymouth/themes/qwarks/qwarks.script

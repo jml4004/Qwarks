@@ -70,7 +70,7 @@ ApplicationWindow {
                     ColumnLayout {
                         spacing: 0
                         Text { text: "Qwarks Store"; font.family: win.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold; color: win.textPrimary }
-                        Text { text: Store.hasFlatpak ? "Debian APT · Flatpak" : "Debian Testing APT"; font.family: win.uiFont; font.pixelSize: 10; color: win.textSecondary }
+                        Text { text: Store.hasFlatpak ? "Qwarks APT · Flatpak" : "Qwarks APT"; font.family: win.uiFont; font.pixelSize: 10; color: win.textSecondary }
                     }
                 }
 
@@ -135,7 +135,7 @@ ApplicationWindow {
                         ColumnLayout {
                             spacing: 2
                             Text { text: "Discover Essential Linux Apps"; font.family: win.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold; color: win.textPrimary }
-                            Text { text: "Curated Debian Testing packages ready for one-click installation"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
+                            Text { text: "Curated Qwarks packages ready for one-click installation"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
                         }
                     }
 
@@ -217,7 +217,7 @@ ApplicationWindow {
                     visible: win.activeSection === "search"
                     anchors.fill: parent; anchors.margins: 22; spacing: 14
 
-                    Text { text: "Search Debian Testing Repositories"; font.family: win.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold; color: win.textPrimary }
+                    Text { text: "Search Qwarks Repositories"; font.family: win.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold; color: win.textPrimary }
 
                     RowLayout {
                         Layout.fillWidth: true; spacing: 8
@@ -314,7 +314,7 @@ ApplicationWindow {
                         ColumnLayout {
                             spacing: 2
                             Text { text: "System Updates"; font.family: win.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold; color: win.textPrimary }
-                            Text { text: Store.pendingUpdates.length === 0 ? "Your Debian Testing system is up to date" : (Store.pendingUpdates.length + " packages ready to upgrade"); font.family: win.uiFont; font.pixelSize: 12; color: Store.pendingUpdates.length === 0 ? win.success : win.textSecondary }
+                            Text { text: Store.pendingUpdates.length === 0 ? "Your Qwarks system is up to date" : (Store.pendingUpdates.length + " packages ready to upgrade"); font.family: win.uiFont; font.pixelSize: 12; color: Store.pendingUpdates.length === 0 ? win.success : win.textSecondary }
                         }
                         Item { Layout.fillWidth: true }
                         Rectangle {

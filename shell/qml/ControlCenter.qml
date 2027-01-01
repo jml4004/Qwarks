@@ -378,7 +378,7 @@ GlassPanel {
             Layout.fillWidth: true
 
             Text {
-                text: "Qwarks Desktop · Debian 13"
+                text: "Qwarks 0.1.0 (Charm)"
                 font.family: root.theme.fontFamily
                 font.pixelSize: 11
                 color: root.theme.textSecondary

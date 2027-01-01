@@ -348,7 +348,7 @@ ApplicationWindow {
                                             Layout.fillWidth: true
                                         }
                                         Text {
-                                            text: (modelData.active ? "Connected · " : "") + modelData.security + " · Signal " + modelData.signal + "%"
+                                            text: (modelData.active ? "Connected · " : "") + (modelData.band ? (modelData.band + " · ") : "") + modelData.security + " · Signal " + modelData.signal + "%"
                                             font.family: win.uiFont
                                             font.pixelSize: 11
                                             color: win.textSecondary
@@ -574,7 +574,7 @@ ApplicationWindow {
                             ColumnLayout {
                                 spacing: 3
                                 Text { text: Settings.systemInfo.distro; font.family: win.uiFont; font.pixelSize: 20; font.weight: Font.DemiBold; color: win.textPrimary }
-                                Text { text: "A lightweight, frosted-glass Debian 13 (Trixie) Linux desktop"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
+                                Text { text: "A lightweight, frosted-glass Wayland Linux desktop"; font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary }
                             }
                         }
 

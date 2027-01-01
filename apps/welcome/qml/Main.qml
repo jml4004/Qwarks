@@ -205,7 +205,7 @@ ApplicationWindow {
                                     font.weight: Font.Bold
                                 }
                                 Text {
-                                    text: "A clean, fast Debian Testing desktop built with Wayfire and 14 native Qt 6 apps. Let's pick your favorite browser, office suite, and everyday apps in seconds."
+                                    text: "A clean, fast Wayland desktop built with 15 native Qt 6 apps. Let's pick your favorite browser, office suite, and everyday apps in seconds."
                                     color: "#E0F2FE"
                                     font.pixelSize: 13
                                     wrapMode: Text.WordWrap
@@ -820,7 +820,7 @@ ApplicationWindow {
                         Repeater {
                             model: [
                                 { bin: "qwarks-settings", badge: "ST", color: "#0081FF", title: "System Settings", desc: "Display, Wi-Fi, sound & blur" },
-                                { bin: "qwarks-store",    badge: "SW", color: "#10B981", title: "Software Center", desc: "Browse & update Debian apps" },
+                                { bin: "qwarks-store",    badge: "SW", color: "#10B981", title: "Software Center", desc: "Browse & update Qwarks apps" },
                                 { bin: "qwarks-files",    badge: "FL", color: "#F59E0B", title: "File Explorer",   desc: "Browse files & drives" },
                                 { bin: "qwarks-terminal", badge: ">_", color: "#334155", title: "Terminal",        desc: "Fast native Wayland shell" },
                                 { bin: "qwarks-notes",    badge: "NT", color: "#8B5CF6", title: "Notes",           desc: "Markdown notebook" },

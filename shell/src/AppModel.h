@@ -1,8 +1,10 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QFileSystemWatcher>
 #include <QString>
 #include <QStringList>
+#include <QTimer>
 #include <QVariantList>
 #include <QVector>
 
@@ -70,4 +72,6 @@ private:
     QVariantList m_dockApps;
     QString m_searchQuery;
     QString m_selectedCategory = QStringLiteral("All");
+    QFileSystemWatcher m_watcher;
+    QTimer m_reloadTimer;
 };

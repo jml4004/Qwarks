@@ -78,9 +78,35 @@ lb config \
 # Copy custom package lists, chroot overlays, and hooks
 cp -r "$ROOT_DIR/iso/config/"* "$WORK_DIR/config/"
 
-# Include starter Calamares branding inside the live image
+# Customize GRUB & Syslinux live boot menus with Qwarks branding and splash art
+mkdir -p "$WORK_DIR/config/bootloaders"
+for bl in grub-pc isolinux syslinux; do
+    if [[ -d "/usr/share/live/build/bootloaders/$bl" ]]; then
+        cp -r "/usr/share/live/build/bootloaders/$bl" "$WORK_DIR/config/bootloaders/$bl"
+    fi
+done
+if [[ -f "$ROOT_DIR/iso/branding/boot-splash-hd.png" && -d "$WORK_DIR/config/bootloaders/grub-pc" ]]; then
+    cp -f "$ROOT_DIR/iso/branding/boot-splash-hd.png" "$WORK_DIR/config/bootloaders/grub-pc/splash.png"
+    find "$WORK_DIR/config/bootloaders/grub-pc" -type f \( -name '*.cfg' -o -name '*.in' \) -exec \
+        sed -i "s/Debian GNU\/Linux/${DISTRO_NAME} ${DISTRO_VERSION}/g; s/Debian Live/${DISTRO_NAME} Live/g; s/Debian/${DISTRO_NAME}/g" {} +
+fi
+for bl in isolinux syslinux; do
+    if [[ -f "$ROOT_DIR/iso/branding/boot-splash-640.png" && -d "$WORK_DIR/config/bootloaders/$bl" ]]; then
+        cp -f "$ROOT_DIR/iso/branding/boot-splash-640.png" "$WORK_DIR/config/bootloaders/$bl/splash.png"
+        find "$WORK_DIR/config/bootloaders/$bl" -type f \( -name '*.cfg' -o -name '*.in' -o -name '*.svg' \) -exec \
+            sed -i "s/Debian GNU\/Linux/${DISTRO_NAME} ${DISTRO_VERSION}/g; s/Debian Live/${DISTRO_NAME} Live/g; s/Debian/${DISTRO_NAME}/g" {} +
+    fi
+done
+
+# Include Calamares Qwarks branding inside the live image
 mkdir -p "$WORK_DIR/config/includes.chroot/etc/calamares/branding"
 cp -r "$ROOT_DIR/iso/calamares/branding/"* "$WORK_DIR/config/includes.chroot/etc/calamares/branding/"
+if [[ -f "$ROOT_DIR/iso/branding/boot-splash-hd.png" ]]; then
+    cp -f "$ROOT_DIR/iso/branding/boot-splash-hd.png" "$WORK_DIR/config/includes.chroot/etc/calamares/branding/qwarks/welcome.png"
+fi
+if [[ -f "$ROOT_DIR/iso/config/includes.chroot/usr/share/plymouth/themes/qwarks/logo.png" ]]; then
+    cp -f "$ROOT_DIR/iso/config/includes.chroot/usr/share/plymouth/themes/qwarks/logo.png" "$WORK_DIR/config/includes.chroot/etc/calamares/branding/qwarks/logo.png"
+fi
 
 # Adjust kernel metapackage if building for arm64
 if [[ "$ARCH" == "arm64" ]]; then
@@ -98,7 +124,7 @@ chmod +x "$WORK_DIR/config/hooks/live/"*.hook.chroot
 echo "==> Building Debian $SUITE ($ARCH) Live ISO..."
 lb build
 
-ISO_OUT="$OUT_DIR/${DISTRO_ID}-${DISTRO_VERSION}-${SUITE}-${ARCH}.iso"
+ISO_OUT="$OUT_DIR/${DISTRO_ID}-${DISTRO_VERSION}-${DISTRO_CODENAME}-${ARCH}.iso"
 mv -f "$WORK_DIR"/live-image-*.hybrid.iso "$ISO_OUT"
 
 echo "==> Build complete!"

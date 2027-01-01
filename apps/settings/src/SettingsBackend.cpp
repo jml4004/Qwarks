@@ -184,27 +184,41 @@ void SettingsBackend::scanWifi()
     });
 
     runCmdAsync(this, QStringLiteral("nmcli"),
-                { QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("ACTIVE,SSID,SIGNAL,SECURITY"), QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("list") },
+                { QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("ACTIVE,SSID,SIGNAL,SECURITY,FREQ"), QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("list"), QStringLiteral("--rescan"), QStringLiteral("auto") },
                 [this](int code, const QString &out) {
         if (code != 0) return;
         m_wifiNetworks.clear();
         m_activeWifi = m_wifiEnabled ? QStringLiteral("Not connected") : QStringLiteral("Wi-Fi Off");
         QStringList seen;
         for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-            const QStringList parts = line.split(QLatin1Char(':'));
+            // Unescape nmcli's '\:' safely by replacing with placeholder before splitting
+            QString safe = line;
+            safe.replace(QStringLiteral("\\:"), QStringLiteral("\x1F"));
+            const QStringList parts = safe.split(QLatin1Char(':'));
             if (parts.size() < 4) continue;
-            const QString ssid = parts.at(1).trimmed();
+            QString ssid = parts.at(1);
+            ssid.replace(QStringLiteral("\x1F"), QStringLiteral(":"));
+            ssid = ssid.trimmed();
             if (ssid.isEmpty() || seen.contains(ssid)) continue;
             seen.append(ssid);
 
             const bool active = (parts.at(0) == QStringLiteral("yes"));
             if (active) m_activeWifi = ssid;
 
+            QString band;
+            if (parts.size() >= 5) {
+                const int mhz = parts.at(4).split(QLatin1Char(' ')).first().toInt();
+                if (mhz >= 5900) band = QStringLiteral("6 GHz");
+                else if (mhz >= 4900) band = QStringLiteral("5 GHz");
+                else if (mhz >= 2400) band = QStringLiteral("2.4 GHz");
+            }
+
             QVariantMap net;
             net[QStringLiteral("ssid")] = ssid;
             net[QStringLiteral("active")] = active;
             net[QStringLiteral("signal")] = parts.at(2).toInt();
             net[QStringLiteral("security")] = parts.at(3).isEmpty() ? QStringLiteral("Open") : parts.at(3);
+            net[QStringLiteral("band")] = band;
             m_wifiNetworks.append(net);
         }
         emit networkChanged();
@@ -224,20 +238,32 @@ void SettingsBackend::toggleWifi()
 void SettingsBackend::connectWifi(const QString &ssid, const QString &password)
 {
     if (ssid.trimmed().isEmpty()) return;
-    QStringList args = { QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid };
-    if (!password.isEmpty()) {
-        args << QStringLiteral("password") << password;
-    }
     emit statusToast(QStringLiteral("Connecting to %1...").arg(ssid));
-    runCmdAsync(this, QStringLiteral("nmcli"), args, [this, ssid](int code, const QString &out) {
-        if (code == 0) {
-            emit statusToast(QStringLiteral("Connected to %1").arg(ssid));
-            loadNetworkInterfaces();
-            scanWifi();
-        } else {
-            emit statusToast(out.isEmpty() ? QStringLiteral("Could not connect to %1").arg(ssid) : out, true);
+
+    auto doConnect = [this, ssid, password]() {
+        QStringList args = { QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid };
+        if (!password.isEmpty()) {
+            args << QStringLiteral("password") << password;
         }
-    });
+        runCmdAsync(this, QStringLiteral("nmcli"), args, [this, ssid](int code, const QString &out) {
+            if (code == 0) {
+                emit statusToast(QStringLiteral("Connected to %1").arg(ssid));
+                loadNetworkInterfaces();
+                scanWifi();
+            } else {
+                emit statusToast(out.isEmpty() ? QStringLiteral("Could not connect to %1").arg(ssid) : out, true);
+            }
+        });
+    };
+
+    // If a new password was provided, clear any stale/broken saved profile for this SSID first
+    // (common cause of 5 GHz WPA2/WPA3 negotiation failures in NetworkManager).
+    if (!password.isEmpty()) {
+        runCmdAsync(this, QStringLiteral("nmcli"), { QStringLiteral("connection"), QStringLiteral("delete"), QStringLiteral("id"), ssid },
+                    [doConnect](int, const QString &) { doConnect(); });
+    } else {
+        doConnect();
+    }
 }
 
 void SettingsBackend::disconnectWifi(const QString &ssid)
@@ -472,7 +498,7 @@ void SettingsBackend::loadNetworkInterfaces()
 void SettingsBackend::buildSystemInfo()
 {
     m_systemInfo[QStringLiteral("distro")] = QStringLiteral("Qwarks 0.1.0 (Charm)");
-    m_systemInfo[QStringLiteral("base")] = QSysInfo::prettyProductName();
+    m_systemInfo[QStringLiteral("base")] = QStringLiteral("Qwarks OS 0.1.0 (Charm)");
     m_systemInfo[QStringLiteral("kernel")] = QSysInfo::kernelType() + QStringLiteral(" ") + QSysInfo::kernelVersion();
     m_systemInfo[QStringLiteral("arch")] = QSysInfo::currentCpuArchitecture();
     m_systemInfo[QStringLiteral("hostname")] = QHostInfo::localHostName();

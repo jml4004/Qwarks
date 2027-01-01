@@ -21,6 +21,7 @@ Item {
 
     onOpenChanged: {
         if (open) {
+            AppModel.reload()
             searchField.forceActiveFocus()
         } else {
             AppModel.searchQuery = ""
