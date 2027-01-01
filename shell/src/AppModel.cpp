@@ -289,6 +289,8 @@ void AppModel::buildDockApps()
           { QStringLiteral("qwarks-files") } },
         { QStringLiteral("Terminal"), QStringLiteral("utilities-terminal"), QStringLiteral("qwarks-terminal"),
           { QStringLiteral("qwarks-terminal") } },
+        { QStringLiteral("Mail"), QStringLiteral("internet-mail"), QStringLiteral("horizon-mail"),
+          { QStringLiteral("horizon-mail"), QStringLiteral("Horizon-Mail"), QStringLiteral("horizonmail"), QStringLiteral("com.horizon.mail") } },
         { QStringLiteral("Software"), QStringLiteral("system-software-install"), QStringLiteral("qwarks-store"),
           { QStringLiteral("qwarks-store") } },
         { QStringLiteral("Notes"), QStringLiteral("accessories-text-editor"), QStringLiteral("qwarks-notes"),
@@ -307,6 +309,7 @@ void AppModel::buildDockApps()
         item[QStringLiteral("iconName")] = fav.fallbackIcon;
         item[QStringLiteral("execCmd")] = fav.fallbackExec;
 
+        bool matched = false;
         for (const QString &candidateId : fav.matchIds) {
             auto it = std::find_if(m_allApps.cbegin(), m_allApps.cend(), [&](const AppEntry &e) {
                 return e.id.compare(candidateId, Qt::CaseInsensitive) == 0;
@@ -315,7 +318,20 @@ void AppModel::buildDockApps()
                 item[QStringLiteral("name")] = it->name;
                 item[QStringLiteral("iconName")] = it->icon;
                 item[QStringLiteral("execCmd")] = it->exec;
+                matched = true;
                 break;
+            }
+        }
+        // Fuzzy match for Horizon Mail regardless of exact desktop ID casing/prefix
+        if (!matched && fav.label == QStringLiteral("Mail")) {
+            auto it = std::find_if(m_allApps.cbegin(), m_allApps.cend(), [](const AppEntry &e) {
+                return e.name.contains(QStringLiteral("horizon"), Qt::CaseInsensitive)
+                    || e.id.contains(QStringLiteral("horizon"), Qt::CaseInsensitive);
+            });
+            if (it != m_allApps.cend()) {
+                item[QStringLiteral("name")] = it->name;
+                item[QStringLiteral("iconName")] = it->icon;
+                item[QStringLiteral("execCmd")] = it->exec;
             }
         }
         m_dockApps.append(item);

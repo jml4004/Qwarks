@@ -561,6 +561,7 @@ void SettingsBackend::buildShortcutsAndDefaults()
         m_defaultApps.append(m);
     };
     addDef(QStringLiteral("File Manager"), QStringLiteral("qwarks-files"));
+    addDef(QStringLiteral("Email Client"), QStringLiteral("Horizon Mail"));
     addDef(QStringLiteral("Terminal"), QStringLiteral("qwarks-terminal"));
     addDef(QStringLiteral("Text & Code Editor"), QStringLiteral("qwarks-editor"));
     addDef(QStringLiteral("Photo Editor"), QStringLiteral("qwarks-photos"));

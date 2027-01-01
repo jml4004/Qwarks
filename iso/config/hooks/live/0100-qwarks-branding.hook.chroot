@@ -40,6 +40,24 @@ if [ -f /etc/calamares/settings.conf ]; then
     sed -i 's/^branding:.*/branding: qwarks/' /etc/calamares/settings.conf || true
 fi
 
+# Register Horizon Mail as the default email client (mailto:) if installed
+HORIZON_DESKTOP=""
+for f in /usr/share/applications/*[Hh]orizon*[Mm]ail*.desktop /usr/share/applications/*[Hh]orizon*.desktop; do
+    if [ -f "$f" ]; then
+        HORIZON_DESKTOP="$(basename "$f")"
+        break
+    fi
+done
+if [ -n "$HORIZON_DESKTOP" ]; then
+    mkdir -p /etc/xdg
+    cat <<EOF > /etc/xdg/mimeapps.list
+[Default Applications]
+x-scheme-handler/mailto=$HORIZON_DESKTOP
+message/rfc822=$HORIZON_DESKTOP
+application/mbox=$HORIZON_DESKTOP
+EOF
+fi
+
 # Ensure Qwarks Desktop is the sole default Wayland session in SDDM
 find /usr/share/wayland-sessions /usr/share/xsessions -maxdepth 1 -type f -name '*.desktop' ! -name 'qwarks-wayland.desktop' -delete 2>/dev/null || true
 

@@ -335,7 +335,7 @@ ApplicationWindow {
                                 font.weight: Font.DemiBold
                             }
                             Text {
-                                text: "Files · Terminal · Editor · Calculator · Photos · Music · Videos · Settings · Monitor · Store · Capture · Clock · Notes · Archive"
+                                text: "Files · Terminal · Horizon Mail · Editor · Calculator · Photos · Music · Videos · Settings · Monitor · Store · Capture · Clock · Notes · Archive"
                                 color: win.textSecondary
                                 font.pixelSize: 12
                                 wrapMode: Text.WordWrap

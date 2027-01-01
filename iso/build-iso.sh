@@ -113,13 +113,61 @@ if [[ "$ARCH" == "arm64" ]]; then
     sed -i 's/linux-image-amd64/linux-image-arm64/g' "$WORK_DIR/config/package-lists/core.list.chroot"
 fi
 
+# Fetch latest Horizon Mail .deb from GitHub Releases into dist/debs/extra/ (if not already present)
+mkdir -p "$DEB_DIR/extra"
+if [[ -n "${HORIZON_MAIL_REPO:-}" ]] && ! ls "$DEB_DIR/extra/"*[Hh]orizon*.deb >/dev/null 2>&1; then
+    echo "==> Fetching latest Horizon Mail .deb from github.com/${HORIZON_MAIL_REPO}..."
+    AUTH_ARGS=()
+    if [[ -n "${GH_TOKEN:-${GITHUB_TOKEN:-}}" ]]; then
+        AUTH_ARGS=(-H "Authorization: Bearer ${GH_TOKEN:-${GITHUB_TOKEN}}")
+    fi
+    HM_URL="$(curl -fsSL "${AUTH_ARGS[@]}" "https://api.github.com/repos/${HORIZON_MAIL_REPO}/releases/latest" 2>/dev/null \
+        | python3 -c '
+import json, sys
+arch = sys.argv[1]
+try:
+    data = json.load(sys.stdin)
+    assets = [a for a in data.get("assets", []) if a.get("name", "").endswith(".deb")]
+    for pref in (f"_{arch}.deb", f"-{arch}.deb", "x86_64.deb", "_all.deb", ".deb"):
+        for a in assets:
+            if pref in a["name"].lower():
+                print(a["browser_download_url"])
+                sys.exit(0)
+except Exception:
+    pass
+' "$ARCH" || true)"
+    if [[ -n "$HM_URL" ]]; then
+        HM_FILE="$(basename "$HM_URL")"
+        curl -fSL "${AUTH_ARGS[@]}" "$HM_URL" -o "$DEB_DIR/extra/$HM_FILE"
+        echo "    Downloaded $HM_FILE"
+    else
+        echo "Warning: Could not auto-download Horizon Mail .deb from ${HORIZON_MAIL_REPO}." >&2
+        echo "         If the repo is private or has no release asset yet, place the .deb in dist/debs/extra/ and re-run." >&2
+    fi
+fi
+
 # Inject locally built Qwarks .deb packages (and any extra .deb apps like Horizon Mail) into live-build chroot
 mkdir -p "$WORK_DIR/config/packages.chroot"
 cp "$DEB_DIR"/qwarks-shell_*_"$ARCH".deb "$WORK_DIR/config/packages.chroot/"
 cp "$DEB_DIR"/qwarks-apps_*_"$ARCH".deb "$WORK_DIR/config/packages.chroot/"
 cp "$DEB_DIR"/qwarks-desktop_*_all.deb "$WORK_DIR/config/packages.chroot/"
 if [[ -d "$DEB_DIR/extra" ]]; then
-    cp -f "$DEB_DIR/extra/"*.deb "$WORK_DIR/config/packages.chroot/" 2>/dev/null || true
+    for extra_deb in "$DEB_DIR/extra/"*.deb; do
+        [[ -e "$extra_deb" ]] || continue
+        cp -f "$extra_deb" "$WORK_DIR/config/packages.chroot/"
+        pkg_name="$(dpkg-deb -f "$extra_deb" Package 2>/dev/null || true)"
+        if [[ -n "$pkg_name" ]]; then
+            echo "$pkg_name" >> "$WORK_DIR/config/package-lists/desktop.list.chroot"
+            echo "  + Bundling extra package: $pkg_name ($(basename "$extra_deb"))"
+        fi
+    done
+fi
+
+# Warn cleanly if APT repo public keyring hasn't been generated yet
+if [[ ! -f "$WORK_DIR/config/includes.chroot/usr/share/keyrings/qwarks-archive-keyring.gpg" ]]; then
+    echo "Notice: No Qwarks APT GPG keyring found yet — removing qwarks.sources from this ISO." >&2
+    echo "        Run ./repo/init-gpg-key.sh before build-iso.sh to enable automatic OTA updates." >&2
+    rm -f "$WORK_DIR/config/includes.chroot/etc/apt/sources.list.d/qwarks.sources"
 fi
 
 chmod +x "$WORK_DIR/config/hooks/live/"*.hook.chroot
