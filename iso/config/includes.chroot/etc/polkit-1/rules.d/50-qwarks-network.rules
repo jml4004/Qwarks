@@ -1,8 +1,9 @@
-// Allow active local desktop sessions to manage Wi-Fi, NetworkManager, and Bluetooth smoothly
+// Allow active local desktop sessions to manage Wi-Fi, NetworkManager, Bluetooth, and Date/Time smoothly
 polkit.addRule(function(action, subject) {
     if (subject.local && subject.active) {
         if (action.id.indexOf("org.freedesktop.NetworkManager.") === 0 ||
-            action.id.indexOf("org.bluez.") === 0) {
+            action.id.indexOf("org.bluez.") === 0 ||
+            action.id.indexOf("org.freedesktop.timedate1.") === 0) {
             return polkit.Result.YES;
         }
     }

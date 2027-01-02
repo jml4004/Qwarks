@@ -6,6 +6,7 @@ live-config-systemd
 live-tools
 user-setup
 systemd-sysv
+systemd-timesyncd
 libpam-systemd
 udev
 dbus

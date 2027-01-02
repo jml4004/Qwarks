@@ -126,6 +126,7 @@ ApplicationWindow {
                         { id: "bluetooth",  label: "Bluetooth",        glyph: "ᛒ" },
                         { id: "sound",      label: "Sound",            glyph: "))" },
                         { id: "power",      label: "Power & Idle",     glyph: "⚡" },
+                        { id: "datetime",   label: "Date & Time",      glyph: "◷" },
                         { id: "shortcuts",  label: "Shortcuts & Apps", glyph: "⌘" },
                         { id: "about",      label: "About Qwarks",     glyph: "ℹ" }
                     ]
@@ -508,6 +509,207 @@ ApplicationWindow {
                                 Layout.preferredHeight: 34; Layout.preferredWidth: 146; radius: 10; color: win.accent
                                 Text { anchors.centerIn: parent; text: "Save Idle Policy"; font.family: win.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#FFFFFF" }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.applyWayfireSettings() }
+                            }
+                        }
+                    }
+                }
+
+                // === DATE & TIME ===
+                ColumnLayout {
+                    visible: win.activePage === "datetime"
+                    Layout.fillWidth: true; spacing: 14
+
+                    property string tzFilter: ""
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text { text: "Date & Time"; font.family: win.uiFont; font.pixelSize: 22; font.weight: Font.DemiBold; color: win.textPrimary }
+                        Item { Layout.fillWidth: true }
+                        Rectangle {
+                            Layout.preferredHeight: 30; Layout.preferredWidth: 96; radius: 8; color: win.cardBg; border.width: 1; border.color: win.borderCol
+                            Text { anchors.centerIn: parent; text: "↻ Refresh"; font.family: win.uiFont; font.pixelSize: 12; color: win.textPrimary }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Settings.refreshDateTime() }
+                        }
+                    }
+
+                    // Live clock hero card
+                    SettingsCard {
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 16
+                            ColumnLayout {
+                                spacing: 2; Layout.fillWidth: true
+                                Text {
+                                    text: Settings.currentTimeText
+                                    font.family: "monospace"; font.pixelSize: 34; font.weight: Font.DemiBold; color: win.textPrimary
+                                }
+                                Text {
+                                    text: Settings.currentDateText + "  ·  " + Settings.timeZone
+                                    font.family: win.uiFont; font.pixelSize: 12; color: win.textSecondary
+                                }
+                            }
+                            Rectangle {
+                                Layout.preferredHeight: 28; Layout.preferredWidth: syncLbl.implicitWidth + 20; radius: 14
+                                color: Settings.ntpEnabled ? (win.dark ? "#123524" : "#DCFCE7") : win.inputBg
+                                Text {
+                                    id: syncLbl
+                                    anchors.centerIn: parent
+                                    text: Settings.ntpEnabled ? (Settings.ntpSynced ? "✓ Network Synced" : "Network Time On") : "Manual Mode"
+                                    font.family: win.uiFont; font.pixelSize: 11; font.weight: Font.DemiBold
+                                    color: Settings.ntpEnabled ? win.success : win.textSecondary
+                                }
+                            }
+                        }
+                    }
+
+                    // Automatic Network Time (NTP) toggle
+                    SettingsCard {
+                        RowLayout {
+                            Layout.fillWidth: true
+                            ColumnLayout {
+                                spacing: 2; Layout.fillWidth: true
+                                Text { text: "Automatic Network Time (NTP)"; font.family: win.uiFont; font.pixelSize: 13; font.weight: Font.DemiBold; color: win.textPrimary }
+                                Text { text: "Automatically synchronize your system clock over the internet via systemd-timesyncd"; font.family: win.uiFont; font.pixelSize: 11; color: win.textSecondary; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+                            }
+                            PillSwitch {
+                                checked: Settings.ntpEnabled
+                                onToggled: Settings.setNtpEnabled(!Settings.ntpEnabled)
+                            }
+                        }
+                    }
+
+                    // Manual Date & Time card
+                    SettingsCard {
+                        Text { text: "Set Date & Time Manually"; font.family: win.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold; color: win.textPrimary }
+                        Text {
+                            visible: Settings.ntpEnabled
+                            text: "Turn off Automatic Network Time above to set the clock manually (or clicking Apply will switch to manual automatically)."
+                            font.family: win.uiFont; font.pixelSize: 11; color: win.textSecondary; wrapMode: Text.WordWrap; Layout.fillWidth: true
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 10
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 4
+                                Text { text: "Date (YYYY-MM-DD)"; font.family: win.uiFont; font.pixelSize: 11; color: win.textSecondary }
+                                Rectangle {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 9
+                                    color: win.inputBg; border.width: 1; border.color: manualDateInput.activeFocus ? win.accent : win.borderCol
+                                    TextInput {
+                                        id: manualDateInput
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        text: Settings.currentDateIso
+                                        color: win.textPrimary; font.family: "monospace"; font.pixelSize: 13; selectByMouse: true
+                                    }
+                                }
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 4
+                                Text { text: "Time (HH:MM:SS, 24-hour)"; font.family: win.uiFont; font.pixelSize: 11; color: win.textSecondary }
+                                Rectangle {
+                                    Layout.fillWidth: true; Layout.preferredHeight: 36; radius: 9
+                                    color: win.inputBg; border.width: 1; border.color: manualTimeInput.activeFocus ? win.accent : win.borderCol
+                                    TextInput {
+                                        id: manualTimeInput
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                        verticalAlignment: TextInput.AlignVCenter
+                                        text: Settings.currentTimeIso
+                                        color: win.textPrimary; font.family: "monospace"; font.pixelSize: 13; selectByMouse: true
+                                    }
+                                }
+                            }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 8
+                            Rectangle {
+                                Layout.preferredHeight: 32; Layout.preferredWidth: 132; radius: 9
+                                color: "transparent"; border.width: 1; border.color: win.borderCol
+                                Text { anchors.centerIn: parent; text: "Fill Current Time"; font.family: win.uiFont; font.pixelSize: 11; color: win.textPrimary }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        manualDateInput.text = Settings.currentDateIso
+                                        manualTimeInput.text = Settings.currentTimeIso
+                                    }
+                                }
+                            }
+                            Item { Layout.fillWidth: true }
+                            Rectangle {
+                                Layout.preferredHeight: 34; Layout.preferredWidth: 152; radius: 10; color: win.accent
+                                Text { anchors.centerIn: parent; text: "Apply Date & Time"; font.family: win.uiFont; font.pixelSize: 12; font.weight: Font.DemiBold; color: "#FFFFFF" }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: Settings.setManualDateTime(manualDateInput.text, manualTimeInput.text)
+                                }
+                            }
+                        }
+                    }
+
+                    // Time Zone picker
+                    SettingsCard {
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text { text: "Time Zone"; font.family: win.uiFont; font.pixelSize: 14; font.weight: Font.DemiBold; color: win.textPrimary }
+                            Item { Layout.fillWidth: true }
+                            Text { text: Settings.timeZone; font.family: "monospace"; font.pixelSize: 12; color: win.accent }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 34; radius: 9
+                            color: win.inputBg; border.width: 1; border.color: tzSearchInput.activeFocus ? win.accent : win.borderCol
+                            TextInput {
+                                id: tzSearchInput
+                                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: win.textPrimary; font.family: win.uiFont; font.pixelSize: 12; selectByMouse: true
+                                Text {
+                                    anchors.fill: parent; verticalAlignment: Text.AlignVCenter
+                                    text: "Filter time zones (e.g. America/New_York, Europe/London, Tokyo)..."
+                                    color: win.textSecondary; visible: tzSearchInput.text.length === 0; font.family: win.uiFont; font.pixelSize: 12
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 200; radius: 10
+                            color: win.inputBg; border.width: 1; border.color: win.borderCol; clip: true
+
+                            ListView {
+                                anchors.fill: parent; anchors.margins: 6; spacing: 2; clip: true
+                                model: {
+                                    var q = tzSearchInput.text.trim().toLowerCase()
+                                    var all = Settings.availableTimeZones
+                                    if (q.length === 0) return all.slice(0, 80)
+                                    var out = []
+                                    for (var i = 0; i < all.length; ++i) {
+                                        if (all[i].toLowerCase().indexOf(q) >= 0) {
+                                            out.push(all[i])
+                                            if (out.length >= 80) break
+                                        }
+                                    }
+                                    return out
+                                }
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    readonly property bool selected: modelData === Settings.timeZone
+                                    width: ListView.view.width; height: 32; radius: 7
+                                    color: selected ? win.accentSoft : (tzRowMa.containsMouse ? win.hoverBg : "transparent")
+                                    RowLayout {
+                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
+                                        Text {
+                                            text: modelData
+                                            font.family: win.uiFont; font.pixelSize: 12
+                                            font.weight: selected ? Font.DemiBold : Font.Normal
+                                            color: selected ? win.accent : win.textPrimary
+                                            Layout.fillWidth: true; elide: Text.ElideRight
+                                        }
+                                        Text { visible: selected; text: "✓"; color: win.accent; font.bold: true }
+                                    }
+                                    MouseArea {
+                                        id: tzRowMa
+                                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                        onClicked: Settings.setTimeZone(modelData)
+                                    }
+                                }
                             }
                         }
                     }

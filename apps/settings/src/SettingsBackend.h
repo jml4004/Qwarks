@@ -2,6 +2,8 @@
 
 #include <QObject>
 #include <QString>
+#include <QStringList>
+#include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -40,6 +42,16 @@ class SettingsBackend : public QObject
     Q_PROPERTY(QVariantList networkInterfaces READ networkInterfaces NOTIFY networkChanged)
     Q_PROPERTY(bool bluetoothEnabled READ bluetoothEnabled NOTIFY bluetoothChanged)
     Q_PROPERTY(QVariantList bluetoothDevices READ bluetoothDevices NOTIFY bluetoothChanged)
+
+    // Date & Time
+    Q_PROPERTY(QString currentTimeText READ currentTimeText NOTIFY dateTimeTicked)
+    Q_PROPERTY(QString currentDateText READ currentDateText NOTIFY dateTimeTicked)
+    Q_PROPERTY(QString currentDateIso READ currentDateIso NOTIFY dateTimeTicked)
+    Q_PROPERTY(QString currentTimeIso READ currentTimeIso NOTIFY dateTimeTicked)
+    Q_PROPERTY(QString timeZone READ timeZone NOTIFY dateTimeChanged)
+    Q_PROPERTY(bool ntpEnabled READ ntpEnabled NOTIFY dateTimeChanged)
+    Q_PROPERTY(bool ntpSynced READ ntpSynced NOTIFY dateTimeChanged)
+    Q_PROPERTY(QStringList availableTimeZones READ availableTimeZones NOTIFY dateTimeChanged)
 
     // System About & Shortcuts
     Q_PROPERTY(QVariantMap systemInfo READ systemInfo CONSTANT)
@@ -87,6 +99,15 @@ public:
     bool bluetoothEnabled() const { return m_bluetoothEnabled; }
     QVariantList bluetoothDevices() const { return m_bluetoothDevices; }
 
+    QString currentTimeText() const { return m_currentTimeText; }
+    QString currentDateText() const { return m_currentDateText; }
+    QString currentDateIso() const { return m_currentDateIso; }
+    QString currentTimeIso() const { return m_currentTimeIso; }
+    QString timeZone() const { return m_timeZone; }
+    bool ntpEnabled() const { return m_ntpEnabled; }
+    bool ntpSynced() const { return m_ntpSynced; }
+    QStringList availableTimeZones() const { return m_availableTimeZones; }
+
     QVariantMap systemInfo() const { return m_systemInfo; }
     QVariantList shortcuts() const { return m_shortcuts; }
     QVariantList defaultApps() const { return m_defaultApps; }
@@ -99,6 +120,10 @@ public:
     Q_INVOKABLE void toggleBluetooth();
     Q_INVOKABLE void refreshBluetooth();
     Q_INVOKABLE void connectBluetooth(const QString &mac);
+    Q_INVOKABLE void refreshDateTime();
+    Q_INVOKABLE void setNtpEnabled(bool enabled);
+    Q_INVOKABLE void setTimeZone(const QString &tz);
+    Q_INVOKABLE void setManualDateTime(const QString &dateIso, const QString &timeIso);
     Q_INVOKABLE void applyWayfireSettings();
     Q_INVOKABLE void launchApp(const QString &cmd);
 
@@ -109,6 +134,8 @@ signals:
     void audioChanged();
     void networkChanged();
     void bluetoothChanged();
+    void dateTimeChanged();
+    void dateTimeTicked();
     void statusToast(const QString &message, bool isError = false);
 
 private:
@@ -119,6 +146,8 @@ private:
     void loadAudio();
     void loadBrightness();
     void loadNetworkInterfaces();
+    void loadDateTime();
+    void updateClockTick();
     void buildSystemInfo();
     void buildShortcutsAndDefaults();
 
@@ -149,6 +178,16 @@ private:
 
     bool m_bluetoothEnabled = false;
     QVariantList m_bluetoothDevices;
+
+    QTimer m_clockTimer;
+    QString m_currentTimeText;
+    QString m_currentDateText;
+    QString m_currentDateIso;
+    QString m_currentTimeIso;
+    QString m_timeZone;
+    bool m_ntpEnabled = true;
+    bool m_ntpSynced = false;
+    QStringList m_availableTimeZones;
 
     QVariantMap m_systemInfo;
     QVariantList m_shortcuts;

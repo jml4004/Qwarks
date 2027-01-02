@@ -1,5 +1,6 @@
 #include "SettingsBackend.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -14,6 +15,7 @@
 #include <QStorageInfo>
 #include <QSysInfo>
 #include <QTextStream>
+#include <QTimeZone>
 #include <functional>
 
 namespace {
@@ -50,6 +52,12 @@ SettingsBackend::SettingsBackend(QObject *parent)
     loadSettings();
     buildSystemInfo();
     buildShortcutsAndDefaults();
+
+    m_clockTimer.setInterval(1000);
+    connect(&m_clockTimer, &QTimer::timeout, this, &SettingsBackend::updateClockTick);
+    m_clockTimer.start();
+    updateClockTick();
+
     refreshAll();
 }
 
@@ -169,8 +177,160 @@ void SettingsBackend::refreshAll()
     loadAudio();
     loadBrightness();
     loadNetworkInterfaces();
+    loadDateTime();
     scanWifi();
     refreshBluetooth();
+}
+
+void SettingsBackend::refreshDateTime()
+{
+    loadDateTime();
+}
+
+void SettingsBackend::updateClockTick()
+{
+    const QDateTime now = QDateTime::currentDateTime();
+    m_currentTimeText = now.toString(QStringLiteral("HH:mm:ss"));
+    m_currentDateText = now.toString(QStringLiteral("dddd, MMMM d, yyyy"));
+    m_currentDateIso = now.toString(QStringLiteral("yyyy-MM-dd"));
+    m_currentTimeIso = now.toString(QStringLiteral("HH:mm:ss"));
+    emit dateTimeTicked();
+}
+
+void SettingsBackend::loadDateTime()
+{
+    m_timeZone = QString::fromUtf8(QTimeZone::systemTimeZoneId());
+    if (m_availableTimeZones.isEmpty()) {
+        m_availableTimeZones = {
+            QStringLiteral("UTC"),
+            QStringLiteral("America/New_York"),
+            QStringLiteral("America/Chicago"),
+            QStringLiteral("America/Denver"),
+            QStringLiteral("America/Los_Angeles"),
+            QStringLiteral("America/Toronto"),
+            QStringLiteral("America/Vancouver"),
+            QStringLiteral("America/Mexico_City"),
+            QStringLiteral("America/Sao_Paulo"),
+            QStringLiteral("Europe/London"),
+            QStringLiteral("Europe/Paris"),
+            QStringLiteral("Europe/Berlin"),
+            QStringLiteral("Europe/Madrid"),
+            QStringLiteral("Europe/Rome"),
+            QStringLiteral("Europe/Amsterdam"),
+            QStringLiteral("Africa/Casablanca"),
+            QStringLiteral("Africa/Cairo"),
+            QStringLiteral("Africa/Johannesburg"),
+            QStringLiteral("Asia/Dubai"),
+            QStringLiteral("Asia/Kolkata"),
+            QStringLiteral("Asia/Singapore"),
+            QStringLiteral("Asia/Shanghai"),
+            QStringLiteral("Asia/Tokyo"),
+            QStringLiteral("Asia/Seoul"),
+            QStringLiteral("Australia/Sydney"),
+            QStringLiteral("Pacific/Auckland")
+        };
+    }
+
+    runCmdAsync(this, QStringLiteral("timedatectl"), { QStringLiteral("show") },
+                [this](int code, const QString &out) {
+        if (code == 0) {
+            for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+                const int eq = line.indexOf(QLatin1Char('='));
+                if (eq <= 0) continue;
+                const QString k = line.left(eq).trimmed();
+                const QString v = line.mid(eq + 1).trimmed();
+                if (k == QStringLiteral("Timezone") && !v.isEmpty()) m_timeZone = v;
+                else if (k == QStringLiteral("NTP")) m_ntpEnabled = (v == QStringLiteral("yes"));
+                else if (k == QStringLiteral("NTPSynchronized")) m_ntpSynced = (v == QStringLiteral("yes"));
+            }
+            emit dateTimeChanged();
+        }
+    });
+
+    runCmdAsync(this, QStringLiteral("timedatectl"), { QStringLiteral("list-timezones") },
+                [this](int code, const QString &out) {
+        if (code == 0) {
+            const QStringList list = out.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+            if (!list.isEmpty()) {
+                m_availableTimeZones = list;
+                emit dateTimeChanged();
+            }
+        }
+    });
+}
+
+void SettingsBackend::setNtpEnabled(bool enabled)
+{
+    m_ntpEnabled = enabled;
+    emit dateTimeChanged();
+    runCmdAsync(this, QStringLiteral("timedatectl"),
+                { QStringLiteral("set-ntp"), enabled ? QStringLiteral("true") : QStringLiteral("false") },
+                [this, enabled](int code, const QString &out) {
+        if (code == 0) {
+            emit statusToast(enabled ? QStringLiteral("Automatic Network Time enabled") : QStringLiteral("Manual date & time enabled"));
+            loadDateTime();
+        } else {
+            emit statusToast(out.isEmpty() ? QStringLiteral("Could not change Network Time setting") : out, true);
+            loadDateTime();
+        }
+    });
+}
+
+void SettingsBackend::setTimeZone(const QString &tz)
+{
+    const QString clean = tz.trimmed();
+    if (clean.isEmpty()) return;
+    runCmdAsync(this, QStringLiteral("timedatectl"), { QStringLiteral("set-timezone"), clean },
+                [this, clean](int code, const QString &out) {
+        if (code == 0) {
+            m_timeZone = clean;
+            emit dateTimeChanged();
+            updateClockTick();
+            emit statusToast(QStringLiteral("Time zone set to %1").arg(clean));
+        } else {
+            emit statusToast(out.isEmpty() ? QStringLiteral("Could not set time zone") : out, true);
+        }
+    });
+}
+
+void SettingsBackend::setManualDateTime(const QString &dateIso, const QString &timeIso)
+{
+    const QString d = dateIso.trimmed();
+    QString t = timeIso.trimmed();
+    if (t.count(QLatin1Char(':')) == 1) {
+        t += QStringLiteral(":00");
+    }
+    const QDate parsedDate = QDate::fromString(d, QStringLiteral("yyyy-MM-dd"));
+    const QTime parsedTime = QTime::fromString(t, QStringLiteral("HH:mm:ss"));
+    if (!parsedDate.isValid() || !parsedTime.isValid()) {
+        emit statusToast(QStringLiteral("Use format YYYY-MM-DD and HH:MM:SS"), true);
+        return;
+    }
+
+    const QString full = parsedDate.toString(QStringLiteral("yyyy-MM-dd")) + QLatin1Char(' ') + parsedTime.toString(QStringLiteral("HH:mm:ss"));
+    auto applyTime = [this, full]() {
+        runCmdAsync(this, QStringLiteral("timedatectl"), { QStringLiteral("set-time"), full },
+                    [this, full](int code, const QString &out) {
+            if (code == 0) {
+                updateClockTick();
+                loadDateTime();
+                emit statusToast(QStringLiteral("Date & time updated to %1").arg(full));
+            } else {
+                emit statusToast(out.isEmpty() ? QStringLiteral("Could not set date & time") : out, true);
+            }
+        });
+    };
+
+    if (m_ntpEnabled) {
+        runCmdAsync(this, QStringLiteral("timedatectl"), { QStringLiteral("set-ntp"), QStringLiteral("false") },
+                    [this, applyTime](int, const QString &) {
+            m_ntpEnabled = false;
+            emit dateTimeChanged();
+            applyTime();
+        });
+    } else {
+        applyTime();
+    }
 }
 
 void SettingsBackend::scanWifi()
