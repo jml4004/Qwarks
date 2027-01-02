@@ -1,15 +1,39 @@
 #!/bin/sh
-set -eu
+set -u
 
-# Launch Calamares cleanly from a Wayland (Wayfire) session with XWayland fallback
+LOG_FILE="/tmp/qwarks-install.log"
+exec >>"$LOG_FILE" 2>&1
+echo "=== $(date) Launching Qwarks Installer ==="
+
+# Never leak qwarks-shell's layer-shell integration to Calamares
+unset QT_WAYLAND_SHELL_INTEGRATION
+
+# Allow root to connect to XWayland if DISPLAY is available
 if command -v xhost >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
     xhost +SI:localuser:root >/dev/null 2>&1 || true
 fi
 
-exec pkexec env \
-    DISPLAY="${DISPLAY:-}" \
-    XAUTHORITY="${XAUTHORITY:-}" \
-    WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
-    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
-    QT_QPA_PLATFORM="xcb;wayland" \
-    calamares
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+QPA="wayland;xcb"
+if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -n "${DISPLAY:-}" ]; then
+    QPA="xcb"
+fi
+
+# Build env arguments cleanly (avoid passing empty strings for unset variables)
+set -- \
+    "XDG_RUNTIME_DIR=$RUNTIME_DIR" \
+    "XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-Qwarks}" \
+    "QT_QPA_PLATFORM=$QPA"
+[ -n "${WAYLAND_DISPLAY:-}" ] && set -- "$@" "WAYLAND_DISPLAY=$WAYLAND_DISPLAY"
+[ -n "${DISPLAY:-}" ]         && set -- "$@" "DISPLAY=$DISPLAY"
+[ -n "${XAUTHORITY:-}" ]      && set -- "$@" "XAUTHORITY=$XAUTHORITY"
+
+# 1. Live session has passwordless sudo — launch Calamares directly without Polkit agent issues
+if command -v sudo >/dev/null 2>&1 && sudo -n true >/dev/null 2>&1; then
+    echo "Launching via sudo -n env ..."
+    exec sudo -n env "$@" /usr/bin/calamares
+fi
+
+# 2. Fallback: pkexec directly on /usr/bin/calamares (matches Calamares Polkit policy)
+echo "Launching via pkexec /usr/bin/calamares ..."
+exec pkexec /usr/bin/calamares

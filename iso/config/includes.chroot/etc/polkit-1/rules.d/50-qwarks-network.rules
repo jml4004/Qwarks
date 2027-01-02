@@ -1,9 +1,13 @@
-// Allow active local desktop sessions to manage Wi-Fi, NetworkManager, Bluetooth, and Date/Time smoothly
+// Allow active local desktop sessions to manage Wi-Fi, NetworkManager, Bluetooth, Date/Time, and Calamares installer smoothly
 polkit.addRule(function(action, subject) {
     if (subject.local && subject.active) {
         if (action.id.indexOf("org.freedesktop.NetworkManager.") === 0 ||
             action.id.indexOf("org.bluez.") === 0 ||
-            action.id.indexOf("org.freedesktop.timedate1.") === 0) {
+            action.id.indexOf("org.freedesktop.timedate1.") === 0 ||
+            action.id === "com.github.calamares.calamares.pkexec.run" ||
+            action.id === "org.calamares.calamares.pkexec.run" ||
+            (action.id === "org.freedesktop.policykit.exec" &&
+             action.lookup("program") === "/usr/bin/calamares")) {
             return polkit.Result.YES;
         }
     }
