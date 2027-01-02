@@ -7,6 +7,28 @@
 #include <QGuiApplication>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QTimer>
+#include <functional>
+
+namespace {
+void runNmcliAsync(QObject *parent, const QStringList &args,
+                   std::function<void(int, const QString &)> cb)
+{
+    if (QStandardPaths::findExecutable(QStringLiteral("nmcli")).isEmpty()) {
+        if (cb) cb(-1, QStringLiteral("NetworkManager (nmcli) is not installed"));
+        return;
+    }
+    auto *proc = new QProcess(parent);
+    proc->setProcessChannelMode(QProcess::MergedChannels);
+    QObject::connect(proc, qOverload<int, QProcess::ExitStatus>(&QProcess::finished),
+                     parent, [proc, cb](int code, QProcess::ExitStatus) {
+        const QString out = QString::fromUtf8(proc->readAllStandardOutput()).trimmed();
+        proc->deleteLater();
+        if (cb) cb(code, out);
+    });
+    proc->start(QStringLiteral("nmcli"), args);
+}
+} // namespace
 
 WelcomeBackend::WelcomeBackend(QObject *parent)
     : QObject(parent)
@@ -30,6 +52,7 @@ WelcomeBackend::WelcomeBackend(QObject *parent)
 
     rebuildModels();
     detectInstalledPackages();
+    refreshNetwork();
 }
 
 WelcomeBackend::~WelcomeBackend()
@@ -256,6 +279,199 @@ void WelcomeBackend::setDarkMode(bool v)
     emit darkModeChanged();
 }
 
+void WelcomeBackend::refreshNetwork()
+{
+    checkDeviceStatus();
+    scanWifiNetworks();
+}
+
+void WelcomeBackend::checkDeviceStatus()
+{
+    if (QStandardPaths::findExecutable(QStringLiteral("nmcli")).isEmpty()) {
+        m_networkConnected = false;
+        m_connectionSummary = QStringLiteral("NetworkManager not detected in this environment");
+        emit networkChanged();
+        return;
+    }
+
+    runNmcliAsync(this, { QStringLiteral("radio"), QStringLiteral("wifi") },
+                  [this](int code, const QString &out) {
+        if (code == 0) {
+            m_wifiEnabled = (out.compare(QStringLiteral("enabled"), Qt::CaseInsensitive) == 0);
+            emit networkChanged();
+        }
+    });
+
+    runNmcliAsync(this, { QStringLiteral("-t"), QStringLiteral("-f"), QStringLiteral("TYPE,STATE,CONNECTION"),
+                          QStringLiteral("dev"), QStringLiteral("status") },
+                  [this](int code, const QString &out) {
+        if (code != 0) return;
+
+        bool connected = false;
+        QString summary;
+        for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+            QString safe = line;
+            safe.replace(QStringLiteral("\\:"), QStringLiteral("\x1F"));
+            const QStringList parts = safe.split(QLatin1Char(':'));
+            if (parts.size() < 3) continue;
+            const QString type = parts.at(0).trimmed();
+            const QString state = parts.at(1).trimmed();
+            QString conn = parts.at(2).trimmed();
+            conn.replace(QStringLiteral("\x1F"), QStringLiteral(":"));
+
+            if (state == QLatin1String("connected") && type != QLatin1String("loopback")) {
+                connected = true;
+                if (type == QLatin1String("ethernet")) {
+                    summary = conn.isEmpty()
+                                  ? QStringLiteral("Connected via Ethernet")
+                                  : QStringLiteral("Connected via Ethernet (%1)").arg(conn);
+                    break;
+                } else if (type == QLatin1String("wifi")) {
+                    summary = conn.isEmpty()
+                                  ? QStringLiteral("Connected via Wi-Fi")
+                                  : QStringLiteral("Connected via Wi-Fi (%1)").arg(conn);
+                } else if (summary.isEmpty()) {
+                    summary = conn.isEmpty()
+                                  ? QStringLiteral("Connected (%1)").arg(type)
+                                  : QStringLiteral("Connected (%1)").arg(conn);
+                }
+            }
+        }
+
+        m_networkConnected = connected;
+        m_connectionSummary = connected
+                                  ? summary
+                                  : QStringLiteral("Not connected — connect to Wi-Fi or plug in Ethernet to download apps");
+        emit networkChanged();
+    });
+}
+
+void WelcomeBackend::scanWifiNetworks()
+{
+    if (QStandardPaths::findExecutable(QStringLiteral("nmcli")).isEmpty()) {
+        return;
+    }
+    m_wifiScanning = true;
+    emit networkChanged();
+
+    runNmcliAsync(this, { QStringLiteral("-t"), QStringLiteral("-f"),
+                          QStringLiteral("ACTIVE,SSID,SIGNAL,SECURITY,FREQ"),
+                          QStringLiteral("dev"), QStringLiteral("wifi"),
+                          QStringLiteral("list"), QStringLiteral("--rescan"), QStringLiteral("auto") },
+                  [this](int code, const QString &out) {
+        m_wifiScanning = false;
+        if (code == 0) {
+            m_wifiNetworks.clear();
+            QStringList seen;
+            for (const QString &line : out.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+                QString safe = line;
+                safe.replace(QStringLiteral("\\:"), QStringLiteral("\x1F"));
+                const QStringList parts = safe.split(QLatin1Char(':'));
+                if (parts.size() < 4) continue;
+                QString ssid = parts.at(1);
+                ssid.replace(QStringLiteral("\x1F"), QStringLiteral(":"));
+                ssid = ssid.trimmed();
+                if (ssid.isEmpty() || seen.contains(ssid)) continue;
+                seen.append(ssid);
+
+                const bool active = (parts.at(0) == QLatin1String("yes"));
+                QString band;
+                if (parts.size() >= 5) {
+                    const int mhz = parts.at(4).split(QLatin1Char(' ')).first().toInt();
+                    if (mhz >= 5900) band = QStringLiteral("6 GHz");
+                    else if (mhz >= 4900) band = QStringLiteral("5 GHz");
+                    else if (mhz >= 2400) band = QStringLiteral("2.4 GHz");
+                }
+
+                QVariantMap net;
+                net.insert(QStringLiteral("ssid"), ssid);
+                net.insert(QStringLiteral("active"), active);
+                net.insert(QStringLiteral("signal"), parts.at(2).toInt());
+                net.insert(QStringLiteral("security"), parts.at(3).isEmpty() ? QStringLiteral("Open") : parts.at(3));
+                net.insert(QStringLiteral("band"), band);
+                m_wifiNetworks.append(net);
+            }
+        }
+        emit networkChanged();
+    });
+}
+
+void WelcomeBackend::toggleWifi()
+{
+    m_wifiEnabled = !m_wifiEnabled;
+    m_wifiStatusError = false;
+    m_wifiStatusMessage = m_wifiEnabled ? QStringLiteral("Turning Wi-Fi on...") : QStringLiteral("Wi-Fi turned off");
+    emit networkChanged();
+
+    runNmcliAsync(this, { QStringLiteral("radio"), QStringLiteral("wifi"),
+                          m_wifiEnabled ? QStringLiteral("on") : QStringLiteral("off") },
+                  [this](int, const QString &) {
+        QTimer::singleShot(1200, this, &WelcomeBackend::refreshNetwork);
+    });
+}
+
+void WelcomeBackend::connectWifi(const QString &ssid, const QString &password)
+{
+    if (ssid.trimmed().isEmpty() || m_wifiConnecting)
+        return;
+
+    m_wifiConnecting = true;
+    m_wifiStatusError = false;
+    m_wifiStatusMessage = QStringLiteral("Connecting to %1...").arg(ssid);
+    emit networkChanged();
+
+    auto doConnect = [this, ssid, password]() {
+        QStringList args = { QStringLiteral("dev"), QStringLiteral("wifi"), QStringLiteral("connect"), ssid };
+        if (!password.isEmpty()) {
+            args << QStringLiteral("password") << password;
+        }
+        runNmcliAsync(this, args, [this, ssid](int code, const QString &out) {
+            m_wifiConnecting = false;
+            if (code == 0) {
+                m_wifiStatusError = false;
+                m_wifiStatusMessage = QStringLiteral("Connected to %1").arg(ssid);
+            } else {
+                m_wifiStatusError = true;
+                m_wifiStatusMessage = out.isEmpty()
+                                          ? QStringLiteral("Could not connect to %1 — check the password and try again").arg(ssid)
+                                          : out;
+            }
+            emit networkChanged();
+            refreshNetwork();
+        });
+    };
+
+    // Clear stale saved profile when user enters a fresh password (prevents 5 GHz WPA2/WPA3 mismatches)
+    if (!password.isEmpty()) {
+        runNmcliAsync(this, { QStringLiteral("connection"), QStringLiteral("delete"), QStringLiteral("id"), ssid },
+                      [doConnect](int, const QString &) { doConnect(); });
+    } else {
+        doConnect();
+    }
+}
+
+void WelcomeBackend::disconnectWifi(const QString &ssid)
+{
+    if (ssid.trimmed().isEmpty())
+        return;
+    m_wifiStatusError = false;
+    m_wifiStatusMessage = QStringLiteral("Disconnecting from %1...").arg(ssid);
+    emit networkChanged();
+
+    runNmcliAsync(this, { QStringLiteral("connection"), QStringLiteral("down"), ssid },
+                  [this](int code, const QString &out) {
+        if (code == 0) {
+            m_wifiStatusError = false;
+            m_wifiStatusMessage = QStringLiteral("Disconnected");
+        } else {
+            m_wifiStatusError = true;
+            m_wifiStatusMessage = out.isEmpty() ? QStringLiteral("Could not disconnect") : out;
+        }
+        emit networkChanged();
+        refreshNetwork();
+    });
+}
+
 void WelcomeBackend::toggleApp(const QString &id)
 {
     if (m_installing)
@@ -426,6 +642,13 @@ void WelcomeBackend::startInstall()
                 }
                 emit installStateChanged();
             });
+
+    // Prefer passwordless sudo in live session so app installs don't stall on a missing Polkit prompt
+    const QString sudoBin = QStandardPaths::findExecutable(QStringLiteral("sudo"));
+    if (!sudoBin.isEmpty() && QProcess::execute(sudoBin, { QStringLiteral("-n"), QStringLiteral("true") }) == 0) {
+        m_installProc->start(sudoBin, { QStringLiteral("-n"), QStringLiteral("sh"), QStringLiteral("-c"), script });
+        return;
+    }
 
     const QString pkexec = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
     if (!pkexec.isEmpty()) {

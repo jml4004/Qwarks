@@ -20,6 +20,24 @@ USER_WF_CFG="${XDG_CONFIG_HOME:-$HOME/.config}/qwarks/wayfire.ini"
 if [ ! -f "$USER_WF_CFG" ]; then
     mkdir -p "$(dirname "$USER_WF_CFG")"
     cp /usr/share/qwarks/wayfire.ini "$USER_WF_CFG"
+elif ! grep -q '^\[pixdecor\]' "$USER_WF_CFG" 2>/dev/null && grep -q '^\[pixdecor\]' /usr/share/qwarks/wayfire.ini 2>/dev/null; then
+    printf '\n' >> "$USER_WF_CFG"
+    sed -n '/^\[pixdecor\]/,/^$/p' /usr/share/qwarks/wayfire.ini >> "$USER_WF_CFG"
+fi
+
+# Auto-enable pixdecor (rounded corners + shadows) when libpixdecor.so is installed;
+# otherwise safely keep built-in decoration so windows always have titlebars.
+HAS_PIXDECOR=0
+for so in /usr/lib/*/wayfire/libpixdecor.so /usr/lib/wayfire/libpixdecor.so; do
+    if [ -f "$so" ]; then
+        HAS_PIXDECOR=1
+        break
+    fi
+done
+if [ "$HAS_PIXDECOR" = "1" ]; then
+    sed -i 's/^[[:space:]]*decoration[[:space:]]*\\/    pixdecor \\/' "$USER_WF_CFG" || true
+else
+    sed -i 's/^[[:space:]]*pixdecor[[:space:]]*\\/    decoration \\/' "$USER_WF_CFG" || true
 fi
 
 LOG_DIR="${XDG_DATA_HOME:-$HOME/.local/share}"

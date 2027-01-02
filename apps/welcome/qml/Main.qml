@@ -12,7 +12,9 @@ ApplicationWindow {
     title: "Welcome to Qwarks"
     color: darkMode ? "#12161E" : "#F2F5FA"
 
-    property int step: 0 // 0=Welcome, 1=Choose Apps, 2=Review & Install, 3=All Set
+    property int step: 0 // 0=Welcome, 1=Network, 2=Choose Apps, 3=Review & Install, 4=All Set
+    property string pendingWifiSsid: ""
+    property bool showWifiPassword: false
     readonly property bool darkMode: welcomeBackend.darkMode
 
     readonly property color bgMain: darkMode ? "#12161E" : "#F2F5FA"
@@ -89,7 +91,7 @@ ApplicationWindow {
                 RowLayout {
                     spacing: 6
                     Repeater {
-                        model: ["1. Welcome", "2. Choose Apps", "3. Install", "4. Finish"]
+                        model: ["1. Welcome", "2. Network", "3. Choose Apps", "4. Install", "5. Finish"]
                         delegate: Rectangle {
                             required property int index
                             required property string modelData
@@ -347,7 +349,405 @@ ApplicationWindow {
             }
 
             // ════════════════════════════════════════════════════════════════
-            // STEP 1: CHOOSE YOUR APPS (BROWSERS, OFFICE, CREATIVE, DEV...)
+            // STEP 1: CONNECT TO NETWORK (WI-FI / ETHERNET)
+            // ════════════════════════════════════════════════════════════════
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: 24
+                spacing: 14
+
+                // Live connection status banner
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 72
+                    radius: 14
+                    color: welcomeBackend.networkConnected
+                           ? (win.darkMode ? "#123524" : "#ECFDF5")
+                           : (win.darkMode ? "#2E2414" : "#FFFBEB")
+                    border.width: 1
+                    border.color: welcomeBackend.networkConnected
+                                  ? (win.darkMode ? "#166534" : "#A7F3D0")
+                                  : (win.darkMode ? "#78350F" : "#FDE68A")
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 18
+                        anchors.rightMargin: 18
+                        spacing: 14
+
+                        Rectangle {
+                            width: 40; height: 40; radius: 20
+                            color: welcomeBackend.networkConnected ? win.successCol : "#F59E0B"
+                            Text {
+                                anchors.centerIn: parent
+                                text: welcomeBackend.networkConnected ? "✓" : "!"
+                                color: "#FFFFFF"
+                                font.pixelSize: 18
+                                font.bold: true
+                            }
+                        }
+
+                        ColumnLayout {
+                            spacing: 2
+                            Layout.fillWidth: true
+                            Text {
+                                text: welcomeBackend.networkConnected ? "Internet Connected" : "Connect to the Internet"
+                                color: win.textPrimary
+                                font.pixelSize: 15
+                                font.weight: Font.DemiBold
+                            }
+                            Text {
+                                text: welcomeBackend.connectionSummary
+                                color: win.textSecondary
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        // Wi-Fi toggle
+                        Rectangle {
+                            height: 34; radius: 9; implicitWidth: wifiToggleLbl.implicitWidth + 24
+                            color: welcomeBackend.wifiEnabled ? win.accent : win.bgPanel
+                            border.color: welcomeBackend.wifiEnabled ? win.accent : win.borderCol
+                            border.width: 1
+                            Text {
+                                id: wifiToggleLbl
+                                anchors.centerIn: parent
+                                text: welcomeBackend.wifiEnabled ? "Wi-Fi: On" : "Wi-Fi: Off"
+                                color: welcomeBackend.wifiEnabled ? "#FFFFFF" : win.textPrimary
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: welcomeBackend.toggleWifi()
+                            }
+                        }
+
+                        // Refresh scan button
+                        Rectangle {
+                            height: 34; radius: 9; implicitWidth: 96
+                            color: refreshNetMa.containsMouse ? win.bgCard : win.bgPanel
+                            border.color: win.borderCol; border.width: 1
+                            Text {
+                                anchors.centerIn: parent
+                                text: welcomeBackend.wifiScanning ? "Scanning..." : "↻ Refresh"
+                                color: win.textPrimary
+                                font.pixelSize: 12
+                                font.weight: Font.Medium
+                            }
+                            MouseArea {
+                                id: refreshNetMa
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: welcomeBackend.refreshNetwork()
+                            }
+                        }
+                    }
+                }
+
+                // Inline Wi-Fi password entry card (when connecting to a secured SSID)
+                Rectangle {
+                    visible: win.pendingWifiSsid.length > 0
+                    Layout.fillWidth: true
+                    implicitHeight: pwdCol.implicitHeight + 24
+                    radius: 14
+                    color: win.bgPanel
+                    border.color: win.accent
+                    border.width: 1.5
+
+                    ColumnLayout {
+                        id: pwdCol
+                        anchors.fill: parent
+                        anchors.margins: 14
+                        spacing: 10
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Text {
+                                text: "Enter password for \"" + win.pendingWifiSsid + "\""
+                                color: win.textPrimary
+                                font.pixelSize: 13
+                                font.weight: Font.DemiBold
+                                Layout.fillWidth: true
+                            }
+                            Text {
+                                text: "Cancel"
+                                color: win.textSecondary
+                                font.pixelSize: 12
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        win.pendingWifiSsid = ""
+                                        wifiPwdField.text = ""
+                                    }
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 10
+
+                            TextField {
+                                id: wifiPwdField
+                                Layout.fillWidth: true
+                                height: 38
+                                placeholderText: "Wi-Fi security key / passphrase"
+                                echoMode: win.showWifiPassword ? TextInput.Normal : TextInput.Password
+                                color: win.textPrimary
+                                placeholderTextColor: win.textSecondary
+                                font.pixelSize: 13
+                                background: Rectangle {
+                                    radius: 9
+                                    color: win.bgCard
+                                    border.color: wifiPwdField.activeFocus ? win.accent : win.borderCol
+                                    border.width: 1
+                                }
+                                onAccepted: {
+                                    if (text.length > 0) {
+                                        welcomeBackend.connectWifi(win.pendingWifiSsid, text)
+                                        win.pendingWifiSsid = ""
+                                        text = ""
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                height: 38; radius: 9; implicitWidth: 64
+                                color: win.bgCard
+                                border.color: win.borderCol; border.width: 1
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: win.showWifiPassword ? "Hide" : "Show"
+                                    color: win.textSecondary
+                                    font.pixelSize: 12
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: win.showWifiPassword = !win.showWifiPassword
+                                }
+                            }
+
+                            Rectangle {
+                                height: 38; radius: 9; implicitWidth: 112
+                                color: wifiPwdField.text.length > 0 ? win.accent : win.borderCol
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "Connect"
+                                    color: "#FFFFFF"
+                                    font.pixelSize: 12
+                                    font.weight: Font.DemiBold
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    enabled: wifiPwdField.text.length > 0 && !welcomeBackend.wifiConnecting
+                                    onClicked: {
+                                        welcomeBackend.connectWifi(win.pendingWifiSsid, wifiPwdField.text)
+                                        win.pendingWifiSsid = ""
+                                        wifiPwdField.text = ""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Connection action feedback banner
+                Text {
+                    visible: welcomeBackend.wifiStatusMessage.length > 0
+                    text: welcomeBackend.wifiStatusMessage
+                    color: welcomeBackend.wifiStatusError ? win.dangerCol : win.accent
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+
+                // Available Wi-Fi Networks List
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    radius: 14
+                    color: win.bgPanel
+                    border.color: win.borderCol
+                    border.width: 1
+                    clip: true
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        spacing: 0
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 38
+                            color: win.bgCard
+                            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.borderCol }
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 16
+                                anchors.rightMargin: 16
+                                Text {
+                                    text: "AVAILABLE WI-FI NETWORKS"
+                                    color: win.textSecondary
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.7
+                                }
+                                Item { Layout.fillWidth: true }
+                                Text {
+                                    text: welcomeBackend.wifiNetworks.length + " found"
+                                    color: win.textSecondary
+                                    font.pixelSize: 11
+                                }
+                            }
+                        }
+
+                        ListView {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            model: welcomeBackend.wifiNetworks
+                            spacing: 0
+
+                            delegate: Rectangle {
+                                required property var modelData
+                                required property int index
+                                width: ListView.view.width
+                                height: 58
+                                color: netRowMa.containsMouse ? win.bgCard : "transparent"
+
+                                Rectangle { anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.right: parent.right; anchors.leftMargin: 16; anchors.rightMargin: 16; height: 1; color: win.borderCol; opacity: 0.6 }
+
+                                MouseArea {
+                                    id: netRowMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 16
+                                    anchors.rightMargin: 16
+                                    spacing: 12
+
+                                    // Signal strength badge
+                                    Rectangle {
+                                        width: 36; height: 36; radius: 10
+                                        color: modelData.active
+                                               ? (win.darkMode ? "#123524" : "#DCFCE7")
+                                               : win.bgCard
+                                        border.color: modelData.active ? win.successCol : win.borderCol
+                                        border.width: 1
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData.signal + "%"
+                                            color: modelData.active ? win.successCol : win.textPrimary
+                                            font.pixelSize: 10
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        spacing: 2
+                                        Layout.fillWidth: true
+                                        RowLayout {
+                                            spacing: 8
+                                            Text {
+                                                text: modelData.ssid
+                                                color: win.textPrimary
+                                                font.pixelSize: 13
+                                                font.weight: modelData.active ? Font.Bold : Font.Medium
+                                                elide: Text.ElideRight
+                                            }
+                                            Rectangle {
+                                                visible: modelData.band && modelData.band.length > 0
+                                                height: 18; radius: 9
+                                                implicitWidth: bandTxt.implicitWidth + 12
+                                                color: win.darkMode ? "#1E293B" : "#E0F2FE"
+                                                Text {
+                                                    id: bandTxt
+                                                    anchors.centerIn: parent
+                                                    text: modelData.band || ""
+                                                    color: win.accent
+                                                    font.pixelSize: 10
+                                                    font.weight: Font.DemiBold
+                                                }
+                                            }
+                                            Rectangle {
+                                                visible: modelData.active
+                                                height: 18; radius: 9
+                                                implicitWidth: connBadgeTxt.implicitWidth + 12
+                                                color: win.darkMode ? "#123524" : "#DCFCE7"
+                                                Text {
+                                                    id: connBadgeTxt
+                                                    anchors.centerIn: parent
+                                                    text: "Connected"
+                                                    color: win.successCol
+                                                    font.pixelSize: 10
+                                                    font.weight: Font.DemiBold
+                                                }
+                                            }
+                                        }
+                                        Text {
+                                            text: modelData.security === "Open" ? "Open network" : ("Secured (" + modelData.security + ")")
+                                            color: win.textSecondary
+                                            font.pixelSize: 11
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        height: 32; radius: 8
+                                        implicitWidth: 96
+                                        color: modelData.active ? "transparent" : win.accent
+                                        border.color: modelData.active ? win.borderCol : win.accent
+                                        border.width: 1
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: modelData.active ? "Disconnect" : (welcomeBackend.wifiConnecting ? "..." : "Connect")
+                                            color: modelData.active ? win.textPrimary : "#FFFFFF"
+                                            font.pixelSize: 12
+                                            font.weight: Font.Medium
+                                        }
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            enabled: !welcomeBackend.wifiConnecting
+                                            onClicked: {
+                                                if (modelData.active) {
+                                                    welcomeBackend.disconnectWifi(modelData.ssid)
+                                                } else if (modelData.security === "Open") {
+                                                    welcomeBackend.connectWifi(modelData.ssid, "")
+                                                } else {
+                                                    win.pendingWifiSsid = modelData.ssid
+                                                    wifiPwdField.text = ""
+                                                    wifiPwdField.forceActiveFocus()
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            Label {
+                                anchors.centerIn: parent
+                                visible: welcomeBackend.wifiNetworks.length === 0
+                                text: welcomeBackend.wifiScanning
+                                      ? "Scanning for Wi-Fi networks..."
+                                      : (welcomeBackend.networkConnected
+                                         ? "Connected via Ethernet — you're ready to choose apps!"
+                                         : "No Wi-Fi networks found. Plug in Ethernet or click Refresh.")
+                                color: win.textSecondary
+                                font.pixelSize: 13
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ════════════════════════════════════════════════════════════════
+            // STEP 2: CHOOSE YOUR APPS (BROWSERS, OFFICE, CREATIVE, DEV...)
             // ════════════════════════════════════════════════════════════════
             ColumnLayout {
                 Layout.fillWidth: true
@@ -594,13 +994,47 @@ ApplicationWindow {
             }
 
             // ════════════════════════════════════════════════════════════════
-            // STEP 2: REVIEW & INSTALL
+            // STEP 3: REVIEW & INSTALL
             // ════════════════════════════════════════════════════════════════
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.margins: 24
                 spacing: 14
+
+                // Offline reminder banner
+                Rectangle {
+                    visible: !welcomeBackend.networkConnected && welcomeBackend.selectedCount > 0
+                    Layout.fillWidth: true
+                    height: 44
+                    radius: 10
+                    color: win.darkMode ? "#2E2414" : "#FFFBEB"
+                    border.color: win.darkMode ? "#78350F" : "#FDE68A"
+                    border.width: 1
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 14
+                        anchors.rightMargin: 14
+                        Text {
+                            text: "You appear to be offline — connect to Wi-Fi or Ethernet before installing apps."
+                            color: win.textPrimary
+                            font.pixelSize: 12
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            height: 28; radius: 7; implicitWidth: 134
+                            color: win.accent
+                            Text { anchors.centerIn: parent; text: "Connect Network"; color: "#FFFFFF"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                            MouseArea {
+                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    win.step = 1
+                                    welcomeBackend.refreshNetwork()
+                                }
+                            }
+                        }
+                    }
+                }
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -704,7 +1138,7 @@ ApplicationWindow {
 
                         Text {
                             visible: welcomeBackend.selectedCount === 0
-                            text: "Go back to Step 2 to pick browsers, office suites, or tools — or click Next to finish setup."
+                            text: "Go back to Step 3 to pick browsers, office suites, or tools — or click Continue to finish setup."
                             color: win.textSecondary
                             font.pixelSize: 12
                         }
@@ -935,10 +1369,12 @@ ApplicationWindow {
                         id: nextLbl
                         anchors.centerIn: parent
                         text: win.step === 0
-                              ? "Choose Apps →"
+                              ? "Connect Network →"
                               : (win.step === 1
-                                 ? (welcomeBackend.selectedCount > 0 ? ("Review " + welcomeBackend.selectedCount + " Selected →") : "Skip Apps →")
-                                 : (win.step === 2 ? "Continue →" : "Start Using Qwarks"))
+                                 ? (welcomeBackend.networkConnected ? "Choose Apps →" : "Skip for Now →")
+                                 : (win.step === 2
+                                    ? (welcomeBackend.selectedCount > 0 ? ("Review " + welcomeBackend.selectedCount + " Selected →") : "Skip Apps →")
+                                    : (win.step === 3 ? "Continue →" : "Start Using Qwarks")))
                         color: "#FFFFFF"
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
@@ -946,8 +1382,9 @@ ApplicationWindow {
                     MouseArea {
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (win.step < 3) {
+                            if (win.step < 4) {
                                 win.step += 1
+                                if (win.step === 1) welcomeBackend.refreshNetwork()
                             } else {
                                 Qt.quit()
                             }

@@ -21,6 +21,16 @@ class WelcomeBackend : public QObject
     Q_PROPERTY(bool showOnStartup READ showOnStartup WRITE setShowOnStartup NOTIFY showOnStartupChanged)
     Q_PROPERTY(bool darkMode READ darkMode WRITE setDarkMode NOTIFY darkModeChanged)
 
+    // Network setup step
+    Q_PROPERTY(bool networkConnected READ networkConnected NOTIFY networkChanged)
+    Q_PROPERTY(QString connectionSummary READ connectionSummary NOTIFY networkChanged)
+    Q_PROPERTY(bool wifiEnabled READ wifiEnabled NOTIFY networkChanged)
+    Q_PROPERTY(bool wifiScanning READ wifiScanning NOTIFY networkChanged)
+    Q_PROPERTY(bool wifiConnecting READ wifiConnecting NOTIFY networkChanged)
+    Q_PROPERTY(QString wifiStatusMessage READ wifiStatusMessage NOTIFY networkChanged)
+    Q_PROPERTY(bool wifiStatusError READ wifiStatusError NOTIFY networkChanged)
+    Q_PROPERTY(QVariantList wifiNetworks READ wifiNetworks NOTIFY networkChanged)
+
     Q_PROPERTY(bool installing READ installing NOTIFY installStateChanged)
     Q_PROPERTY(bool installFinished READ installFinished NOTIFY installStateChanged)
     Q_PROPERTY(bool installSuccess READ installSuccess NOTIFY installStateChanged)
@@ -49,11 +59,25 @@ public:
     bool darkMode() const { return m_darkMode; }
     void setDarkMode(bool v);
 
+    bool networkConnected() const { return m_networkConnected; }
+    QString connectionSummary() const { return m_connectionSummary; }
+    bool wifiEnabled() const { return m_wifiEnabled; }
+    bool wifiScanning() const { return m_wifiScanning; }
+    bool wifiConnecting() const { return m_wifiConnecting; }
+    QString wifiStatusMessage() const { return m_wifiStatusMessage; }
+    bool wifiStatusError() const { return m_wifiStatusError; }
+    QVariantList wifiNetworks() const { return m_wifiNetworks; }
+
     bool installing() const { return m_installing; }
     bool installFinished() const { return m_installFinished; }
     bool installSuccess() const { return m_installSuccess; }
     QString installStatus() const { return m_installStatus; }
     QString installLog() const { return m_installLog; }
+
+    Q_INVOKABLE void refreshNetwork();
+    Q_INVOKABLE void toggleWifi();
+    Q_INVOKABLE void connectWifi(const QString &ssid, const QString &password = QString());
+    Q_INVOKABLE void disconnectWifi(const QString &ssid);
 
     Q_INVOKABLE void toggleApp(const QString &id);
     Q_INVOKABLE void applyPreset(const QString &presetName);
@@ -69,6 +93,7 @@ signals:
     void selectionChanged();
     void showOnStartupChanged();
     void darkModeChanged();
+    void networkChanged();
     void installStateChanged();
     void installLogChanged();
 
@@ -91,6 +116,8 @@ private:
     void rebuildModels();
     void appendLog(const QString &chunk);
     QString buildInstallShellScript() const;
+    void checkDeviceStatus();
+    void scanWifiNetworks();
 
     QStringList m_categories;
     QString m_activeCategory = QStringLiteral("Browsers");
@@ -104,6 +131,15 @@ private:
 
     bool m_showOnStartup = true;
     bool m_darkMode = false;
+
+    bool m_networkConnected = false;
+    QString m_connectionSummary = QStringLiteral("Checking network connection...");
+    bool m_wifiEnabled = true;
+    bool m_wifiScanning = false;
+    bool m_wifiConnecting = false;
+    QString m_wifiStatusMessage;
+    bool m_wifiStatusError = false;
+    QVariantList m_wifiNetworks;
 
     bool m_installing = false;
     bool m_installFinished = false;
