@@ -1,3 +1,9 @@
+qwarks-shell (0.1.1) charm; urgency=medium
+
+  * Add Wayland taskbar, minimize/restore/focus, pin/unpin, right-click menus, hover tooltips, vector app logos, and Install Qwarks fix
+
+ -- Qwarks Maintainers <maintainers@qwarks.local>  Fri, 01 Jan 2027 19:28:25 -0500
+
 qwarks-shell (0.1.0) trixie; urgency=medium
 
   * Initial release of Qwarks lightweight Deepin-inspired Wayland shell.

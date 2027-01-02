@@ -35,10 +35,12 @@ if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plym
     plymouth-set-default-theme -R qwarks || true
 fi
 
-# Activate Qwarks branding inside Calamares installer
+# Activate Qwarks branding inside Calamares installer & replace Debian installer launcher
 if [ -f /etc/calamares/settings.conf ]; then
     sed -i 's/^branding:.*/branding: qwarks/' /etc/calamares/settings.conf || true
 fi
+rm -f /usr/share/applications/install-debian.desktop /usr/share/applications/calamares.desktop /etc/xdg/autostart/calamares*.desktop
+chmod +x /usr/bin/qwarks-install 2>/dev/null || true
 
 # Register Horizon Mail as the default email client (mailto:) if installed
 HORIZON_DESKTOP=""

@@ -9,6 +9,7 @@ xserver-xorg
 xserver-xorg-input-all
 xserver-xorg-input-libinput
 xserver-xorg-video-all
+x11-xserver-utils
 xkb-data
 swaybg
 swaylock

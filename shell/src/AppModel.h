@@ -8,6 +8,8 @@
 #include <QVariantList>
 #include <QVector>
 
+class ToplevelManager;
+
 struct AppEntry
 {
     QString id;
@@ -39,6 +41,8 @@ public:
 
     explicit AppModel(QObject *parent = nullptr);
 
+    void setToplevelManager(ToplevelManager *manager);
+
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
@@ -54,6 +58,16 @@ public:
 
     Q_INVOKABLE void reload();
     Q_INVOKABLE bool launch(const QString &execCommand, bool inTerminal = false) const;
+    Q_INVOKABLE void launchOrFocus(const QString &appId, const QString &execCommand) const;
+    Q_INVOKABLE void activateDockItem(const QString &appId, const QString &execCommand, qulonglong windowId) const;
+    Q_INVOKABLE void focusWindow(qulonglong windowId) const;
+    Q_INVOKABLE void minimizeWindow(qulonglong windowId) const;
+    Q_INVOKABLE void closeWindow(qulonglong windowId) const;
+
+    Q_INVOKABLE bool isPinned(const QString &appId) const;
+    Q_INVOKABLE void pinApp(const QString &appId);
+    Q_INVOKABLE void unpinApp(const QString &appId);
+    Q_INVOKABLE void togglePin(const QString &appId);
 
 signals:
     void searchQueryChanged();
@@ -61,12 +75,17 @@ signals:
     void dockAppsChanged();
 
 private:
+    void loadPinnedIds();
+    void savePinnedIds() const;
     void scanApplications();
     void rebuildFiltered();
     void buildDockApps();
+    const AppEntry *findAppEntry(const QString &idOrAppId) const;
     static QString mapCategory(const QString &rawCategories);
     static QString cleanExec(const QString &execLine);
 
+    ToplevelManager *m_toplevels = nullptr;
+    QStringList m_pinnedIds;
     QVector<AppEntry> m_allApps;
     QVector<AppEntry> m_filteredApps;
     QVariantList m_dockApps;

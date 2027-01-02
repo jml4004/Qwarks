@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Install Qwarks
+GenericName=System Installer
+Comment=Install Qwarks 0.1.0 (Charm) to your computer
+Exec=/usr/bin/qwarks-install
+Icon=install-qwarks
+Terminal=false
+Categories=System;
+Keywords=install;calamares;qwarks;setup;
+StartupNotify=true

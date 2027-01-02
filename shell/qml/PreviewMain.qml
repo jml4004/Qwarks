@@ -483,11 +483,12 @@ ApplicationWindow {
 
     // Bottom Floating Fashion Dock (blurred glass)
     Dock {
+        id: previewDock
         theme: appTheme
         blurSource: desktopBackdrop
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottomMargin: 12
+        anchors.bottomMargin: 10
         z: 25
         launcherOpen: previewWin.launcherOpen
         controlCenterOpen: previewWin.controlCenterOpen
@@ -501,6 +502,62 @@ ApplicationWindow {
             previewWin.controlCenterOpen = !previewWin.controlCenterOpen
         }
         onLaunchApp: function(execCmd) { AppModel.launch(execCmd) }
+        onContextMenuRequested: function(itemData, anchorX) {
+            previewDockMenu.itemData = itemData
+            previewDockMenu.menuX = Math.max(16, Math.min(previewDock.x + anchorX - 98, previewWin.width - 214))
+            previewDockMenu.open = true
+        }
+    }
+
+    // Preview Dock Right-Click Menu
+    Item {
+        id: previewDockMenu
+        anchors.fill: parent
+        z: 40
+        property bool open: false
+        property var itemData: ({})
+        property real menuX: 0
+        visible: open
+        enabled: open
+
+        MouseArea { anchors.fill: parent; onClicked: previewDockMenu.open = false }
+
+        Rectangle {
+            x: previewDockMenu.menuX
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: 86
+            width: 196
+            height: pMenuCol.implicitHeight + 16
+            radius: 14
+            color: appTheme.darkMode ? "#F2151D2C" : "#FAFFFFFF"
+            border.width: 1
+            border.color: appTheme.glassBorder
+
+            ColumnLayout {
+                id: pMenuCol
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 4
+                Text {
+                    text: previewDockMenu.itemData.name || "App"
+                    font.family: appTheme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
+                    color: appTheme.textSecondary; leftPadding: 8
+                }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: appTheme.glassDivider }
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: 30; radius: 8
+                    color: pOpenMa.containsMouse ? appTheme.accentSoft : "transparent"
+                    Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 10; text: "New Window"; font.family: appTheme.fontFamily; font.pixelSize: 12; color: appTheme.textPrimary }
+                    MouseArea { id: pOpenMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { AppModel.launch(previewDockMenu.itemData.execCmd || ""); previewDockMenu.open = false } }
+                }
+                Rectangle {
+                    Layout.fillWidth: true; Layout.preferredHeight: 30; radius: 8
+                    color: pPinMa.containsMouse ? appTheme.accentSoft : "transparent"
+                    Text { anchors.verticalCenter: parent.verticalCenter; anchors.left: parent.left; anchors.leftMargin: 10; text: previewDockMenu.itemData.pinned ? "Unpin from Dock" : "Pin to Dock"; font.family: appTheme.fontFamily; font.pixelSize: 12; color: appTheme.textPrimary }
+                    MouseArea { id: pPinMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { AppModel.togglePin(previewDockMenu.itemData.appId || ""); previewDockMenu.open = false } }
+                }
+            }
+        }
     }
 
     Shortcut {

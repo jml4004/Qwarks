@@ -1,4 +1,5 @@
 #include "AppModel.h"
+#include "ToplevelManager.h"
 
 #include <QDir>
 #include <QFile>
@@ -7,14 +8,44 @@
 #include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSet>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QVariantMap>
 #include <algorithm>
 
+namespace {
+
+QString extractExecBase(const QString &execCmd)
+{
+    const QStringList parts = QProcess::splitCommand(execCmd);
+    for (const QString &p : parts) {
+        if (p == QLatin1String("env") || p.contains(QLatin1Char('='))) continue;
+        return QFileInfo(p).fileName().toLower();
+    }
+    return {};
+}
+
+bool idsMatch(const QString &a, const QString &b)
+{
+    const QString la = a.trimmed().toLower();
+    const QString lb = b.trimmed().toLower();
+    if (la.isEmpty() || lb.isEmpty()) return false;
+    if (la == lb) return true;
+    if (la.endsWith(QLatin1Char('.') + lb) || lb.endsWith(QLatin1Char('.') + la)) return true;
+    if (la.startsWith(QStringLiteral("firefox")) && lb.startsWith(QStringLiteral("firefox"))) return true;
+    if (la.contains(QStringLiteral("horizon")) && lb.contains(QStringLiteral("horizon"))) return true;
+    if (la.contains(QStringLiteral("calamares")) && lb.contains(QStringLiteral("calamares"))) return true;
+    return false;
+}
+
+} // namespace
+
 AppModel::AppModel(QObject *parent)
     : QAbstractListModel(parent)
 {
+    loadPinnedIds();
+
     m_reloadTimer.setSingleShot(true);
     m_reloadTimer.setInterval(400);
     connect(&m_reloadTimer, &QTimer::timeout, this, &AppModel::reload);
@@ -38,12 +69,44 @@ AppModel::AppModel(QObject *parent)
     reload();
 }
 
+void AppModel::setToplevelManager(ToplevelManager *manager)
+{
+    if (m_toplevels == manager) return;
+    m_toplevels = manager;
+    if (m_toplevels) {
+        connect(m_toplevels, &ToplevelManager::toplevelsChanged, this, &AppModel::buildDockApps);
+    }
+    buildDockApps();
+}
+
+void AppModel::loadPinnedIds()
+{
+    QSettings cfg(QStringLiteral("Qwarks"), QStringLiteral("Dock"));
+    if (cfg.contains(QStringLiteral("pinnedApps"))) {
+        m_pinnedIds = cfg.value(QStringLiteral("pinnedApps")).toStringList();
+        return;
+    }
+    m_pinnedIds = {
+        QStringLiteral("qwarks-files"),
+        QStringLiteral("qwarks-terminal"),
+        QStringLiteral("horizon-mail"),
+        QStringLiteral("qwarks-store"),
+        QStringLiteral("qwarks-notes"),
+        QStringLiteral("qwarks-photos"),
+        QStringLiteral("qwarks-settings"),
+        QStringLiteral("qwarks-monitor"),
+    };
+}
+
+void AppModel::savePinnedIds() const
+{
+    QSettings cfg(QStringLiteral("Qwarks"), QStringLiteral("Dock"));
+    cfg.setValue(QStringLiteral("pinnedApps"), m_pinnedIds);
+}
+
 int AppModel::rowCount(const QModelIndex &parent) const
 {
-    if (parent.isValid()) {
-        return 0;
-    }
-    return m_filteredApps.size();
+    return parent.isValid() ? 0 : m_filteredApps.size();
 }
 
 QVariant AppModel::data(const QModelIndex &index, int role) const
@@ -54,20 +117,13 @@ QVariant AppModel::data(const QModelIndex &index, int role) const
 
     const AppEntry &app = m_filteredApps.at(index.row());
     switch (role) {
-    case IdRole:
-        return app.id;
-    case NameRole:
-        return app.name;
-    case CommentRole:
-        return app.comment;
-    case IconRole:
-        return app.icon;
-    case ExecRole:
-        return app.exec;
-    case CategoryRole:
-        return app.category;
-    default:
-        return {};
+    case IdRole:       return app.id;
+    case NameRole:     return app.name;
+    case CommentRole:  return app.comment;
+    case IconRole:     return app.icon;
+    case ExecRole:     return app.exec;
+    case CategoryRole: return app.category;
+    default:           return {};
     }
 }
 
@@ -85,9 +141,7 @@ QHash<int, QByteArray> AppModel::roleNames() const
 
 void AppModel::setSearchQuery(const QString &query)
 {
-    if (m_searchQuery == query) {
-        return;
-    }
+    if (m_searchQuery == query) return;
     m_searchQuery = query;
     emit searchQueryChanged();
     rebuildFiltered();
@@ -95,9 +149,7 @@ void AppModel::setSearchQuery(const QString &query)
 
 void AppModel::setSelectedCategory(const QString &category)
 {
-    if (m_selectedCategory == category) {
-        return;
-    }
+    if (m_selectedCategory == category) return;
     m_selectedCategory = category;
     emit selectedCategoryChanged();
     rebuildFiltered();
@@ -125,7 +177,8 @@ void AppModel::reload()
 QString AppModel::mapCategory(const QString &rawCategories)
 {
     const QString lower = rawCategories.toLower();
-    if (lower.contains(QStringLiteral("network")) || lower.contains(QStringLiteral("webbrowser"))) {
+    if (lower.contains(QStringLiteral("network")) || lower.contains(QStringLiteral("webbrowser"))
+        || lower.contains(QStringLiteral("email"))) {
         return QStringLiteral("Internet");
     }
     if (lower.contains(QStringLiteral("audiovideo")) || lower.contains(QStringLiteral("audio"))
@@ -164,21 +217,15 @@ void AppModel::scanApplications()
 
     for (const QString &dirPath : searchDirs) {
         QDir dir(dirPath);
-        if (!dir.exists()) {
-            continue;
-        }
+        if (!dir.exists()) continue;
 
         const QFileInfoList files = dir.entryInfoList({ QStringLiteral("*.desktop") }, QDir::Files);
         for (const QFileInfo &fi : files) {
             const QString id = fi.completeBaseName();
-            if (seenIds.contains(id)) {
-                continue;
-            }
+            if (seenIds.contains(id)) continue;
 
             QFile file(fi.absoluteFilePath());
-            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                continue;
-            }
+            if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
 
             bool inDesktopEntry = false;
             bool noDisplay = false;
@@ -190,21 +237,15 @@ void AppModel::scanApplications()
             QTextStream in(&file);
             while (!in.atEnd()) {
                 const QString line = in.readLine().trimmed();
-                if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) {
-                    continue;
-                }
+                if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
                 if (line.startsWith(QLatin1Char('[')) && line.endsWith(QLatin1Char(']'))) {
                     inDesktopEntry = (line == QStringLiteral("[Desktop Entry]"));
                     continue;
                 }
-                if (!inDesktopEntry) {
-                    continue;
-                }
+                if (!inDesktopEntry) continue;
 
                 const int eq = line.indexOf(QLatin1Char('='));
-                if (eq <= 0) {
-                    continue;
-                }
+                if (eq <= 0) continue;
                 const QString key = line.left(eq).trimmed();
                 const QString val = line.mid(eq + 1).trimmed();
 
@@ -230,12 +271,8 @@ void AppModel::scanApplications()
             }
 
             if (isApp && !noDisplay && !hidden && !entry.name.isEmpty() && !entry.exec.isEmpty()) {
-                if (entry.category.isEmpty()) {
-                    entry.category = QStringLiteral("Utilities");
-                }
-                if (entry.icon.isEmpty()) {
-                    entry.icon = entry.name.left(1);
-                }
+                if (entry.category.isEmpty()) entry.category = QStringLiteral("Utilities");
+                if (entry.icon.isEmpty()) entry.icon = entry.id;
                 seenIds.insert(id);
                 m_allApps.append(entry);
             }
@@ -256,16 +293,12 @@ void AppModel::rebuildFiltered()
     const bool filterCategory = !m_selectedCategory.isEmpty() && m_selectedCategory != QStringLiteral("All");
 
     for (const AppEntry &app : m_allApps) {
-        if (filterCategory && app.category != m_selectedCategory) {
-            continue;
-        }
+        if (filterCategory && app.category != m_selectedCategory) continue;
         if (!query.isEmpty()) {
             const bool matches = app.name.toLower().contains(query)
                 || app.comment.toLower().contains(query)
                 || app.id.toLower().contains(query);
-            if (!matches) {
-                continue;
-            }
+            if (!matches) continue;
         }
         m_filteredApps.append(app);
     }
@@ -273,78 +306,222 @@ void AppModel::rebuildFiltered()
     endResetModel();
 }
 
+const AppEntry *AppModel::findAppEntry(const QString &idOrAppId) const
+{
+    if (idOrAppId.isEmpty()) return nullptr;
+    for (const AppEntry &e : m_allApps) {
+        if (idsMatch(e.id, idOrAppId)) return &e;
+    }
+    for (const AppEntry &e : m_allApps) {
+        const QString base = extractExecBase(e.exec);
+        if (!base.isEmpty() && idsMatch(base, idOrAppId)) return &e;
+    }
+    return nullptr;
+}
+
 void AppModel::buildDockApps()
 {
     m_dockApps.clear();
 
-    struct FavoriteSpec {
-        QString label;
-        QString fallbackIcon;
-        QString fallbackExec;
-        QStringList matchIds;
+    const QVector<ToplevelInfo> openWins = m_toplevels ? m_toplevels->toplevels() : QVector<ToplevelInfo>{};
+    QSet<quint64> claimedWinIds;
+
+    auto findDefaultMeta = [](const QString &pinId, QString &label, QString &icon, QString &exec) {
+        struct Fallback { const char *id; const char *name; const char *icon; const char *exec; };
+        static const Fallback table[] = {
+            { "qwarks-files",      "Files",           "qwarks-files",      "qwarks-files" },
+            { "qwarks-terminal",   "Terminal",        "qwarks-terminal",   "qwarks-terminal" },
+            { "horizon-mail",      "Horizon Mail",    "horizon-mail",      "horizon-mail" },
+            { "qwarks-store",      "Software Center", "qwarks-store",      "qwarks-store" },
+            { "qwarks-notes",      "Notes",           "qwarks-notes",      "qwarks-notes" },
+            { "qwarks-editor",     "Text Editor",     "qwarks-editor",     "qwarks-editor" },
+            { "qwarks-photos",     "Photos",          "qwarks-photos",     "qwarks-photos" },
+            { "qwarks-music",      "Music",           "qwarks-music",      "qwarks-music" },
+            { "qwarks-videos",     "Videos",          "qwarks-videos",     "qwarks-videos" },
+            { "qwarks-calculator", "Calculator",      "qwarks-calculator", "qwarks-calculator" },
+            { "qwarks-capture",    "Capture",         "qwarks-capture",    "qwarks-capture" },
+            { "qwarks-clock",      "Clock",           "qwarks-clock",      "qwarks-clock" },
+            { "qwarks-archive",    "Archive Manager", "qwarks-archive",    "qwarks-archive" },
+            { "qwarks-settings",   "Settings",        "qwarks-settings",   "qwarks-settings" },
+            { "qwarks-monitor",    "System Monitor",  "qwarks-monitor",    "qwarks-monitor" },
+            { "qwarks-welcome",    "Welcome",         "qwarks-welcome",    "qwarks-welcome" },
+            { "install-qwarks",    "Install Qwarks",  "install-qwarks",    "qwarks-install" },
+        };
+        for (const auto &f : table) {
+            if (pinId.compare(QLatin1String(f.id), Qt::CaseInsensitive) == 0) {
+                label = QString::fromLatin1(f.name);
+                icon = QString::fromLatin1(f.icon);
+                exec = QString::fromLatin1(f.exec);
+                return;
+            }
+        }
+        label = pinId;
+        icon = pinId;
+        exec = pinId;
     };
 
-    const QVector<FavoriteSpec> favorites = {
-        { QStringLiteral("Files"), QStringLiteral("system-file-manager"), QStringLiteral("qwarks-files"),
-          { QStringLiteral("qwarks-files") } },
-        { QStringLiteral("Terminal"), QStringLiteral("utilities-terminal"), QStringLiteral("qwarks-terminal"),
-          { QStringLiteral("qwarks-terminal") } },
-        { QStringLiteral("Mail"), QStringLiteral("internet-mail"), QStringLiteral("horizon-mail"),
-          { QStringLiteral("horizon-mail"), QStringLiteral("Horizon-Mail"), QStringLiteral("horizonmail"), QStringLiteral("com.horizon.mail") } },
-        { QStringLiteral("Software"), QStringLiteral("system-software-install"), QStringLiteral("qwarks-store"),
-          { QStringLiteral("qwarks-store") } },
-        { QStringLiteral("Notes"), QStringLiteral("accessories-text-editor"), QStringLiteral("qwarks-notes"),
-          { QStringLiteral("qwarks-notes"), QStringLiteral("qwarks-editor") } },
-        { QStringLiteral("Photos"), QStringLiteral("image-x-generic"), QStringLiteral("qwarks-photos"),
-          { QStringLiteral("qwarks-photos") } },
-        { QStringLiteral("Settings"), QStringLiteral("preferences-system"), QStringLiteral("qwarks-settings"),
-          { QStringLiteral("qwarks-settings") } },
-        { QStringLiteral("Monitor"), QStringLiteral("utilities-system-monitor"), QStringLiteral("qwarks-monitor"),
-          { QStringLiteral("qwarks-monitor") } },
-    };
+    // 1. Pinned apps (preserving user's custom pin order)
+    for (const QString &pinId : m_pinnedIds) {
+        QString name, icon, exec;
+        QString resolvedId = pinId;
 
-    for (const auto &fav : favorites) {
+        if (const AppEntry *e = findAppEntry(pinId)) {
+            resolvedId = e->id;
+            name = e->name;
+            // Prefer bespoke Qwarks vector icon key when app is a Qwarks app / Horizon Mail / Install Qwarks
+            if (e->id.startsWith(QStringLiteral("qwarks-")) || e->id.contains(QStringLiteral("horizon"), Qt::CaseInsensitive)
+                || e->id == QStringLiteral("install-qwarks")) {
+                icon = e->id;
+            } else {
+                icon = e->icon;
+            }
+            exec = e->exec;
+        } else {
+            findDefaultMeta(pinId, name, icon, exec);
+        }
+
+        const QString execBase = extractExecBase(exec);
+        bool running = false;
+        bool active = false;
+        bool minimized = false;
+        quint64 primaryWinId = 0;
+        QString winTitle;
+
+        for (const ToplevelInfo &w : openWins) {
+            if (idsMatch(w.appId, resolvedId) || idsMatch(w.appId, pinId)
+                || (!execBase.isEmpty() && idsMatch(w.appId, execBase))) {
+                claimedWinIds.insert(w.id);
+                running = true;
+                if (w.activated) {
+                    active = true;
+                    primaryWinId = w.id;
+                    minimized = w.minimized;
+                    winTitle = w.title;
+                } else if (primaryWinId == 0) {
+                    primaryWinId = w.id;
+                    minimized = w.minimized;
+                    winTitle = w.title;
+                }
+            }
+        }
+
         QVariantMap item;
-        item[QStringLiteral("name")] = fav.label;
-        item[QStringLiteral("iconName")] = fav.fallbackIcon;
-        item[QStringLiteral("execCmd")] = fav.fallbackExec;
+        item[QStringLiteral("appId")] = resolvedId;
+        item[QStringLiteral("name")] = name;
+        item[QStringLiteral("iconName")] = icon;
+        item[QStringLiteral("execCmd")] = exec;
+        item[QStringLiteral("pinned")] = true;
+        item[QStringLiteral("running")] = running;
+        item[QStringLiteral("active")] = active;
+        item[QStringLiteral("minimized")] = minimized;
+        item[QStringLiteral("windowId")] = QVariant::fromValue<qulonglong>(primaryWinId);
+        item[QStringLiteral("windowTitle")] = winTitle;
+        item[QStringLiteral("isFirstUnpinned")] = false;
+        m_dockApps.append(item);
+    }
 
-        bool matched = false;
-        for (const QString &candidateId : fav.matchIds) {
-            auto it = std::find_if(m_allApps.cbegin(), m_allApps.cend(), [&](const AppEntry &e) {
-                return e.id.compare(candidateId, Qt::CaseInsensitive) == 0;
-            });
-            if (it != m_allApps.cend()) {
-                item[QStringLiteral("name")] = it->name;
-                item[QStringLiteral("iconName")] = it->icon;
-                item[QStringLiteral("execCmd")] = it->exec;
-                matched = true;
-                break;
+    // 2. Dynamic running apps (unpinned windows)
+    bool firstUnpinned = true;
+    QSet<QString> addedUnpinnedKeys;
+    for (const ToplevelInfo &w : openWins) {
+        if (claimedWinIds.contains(w.id)) continue;
+
+        const QString key = w.appId.isEmpty() ? QStringLiteral("win-%1").arg(w.id) : w.appId.toLower();
+        if (addedUnpinnedKeys.contains(key)) continue;
+        addedUnpinnedKeys.insert(key);
+
+        QString resolvedId = w.appId.isEmpty() ? key : w.appId;
+        QString name = w.title.isEmpty() ? resolvedId : w.title;
+        QString icon = resolvedId;
+        QString exec = resolvedId;
+
+        if (const AppEntry *e = findAppEntry(w.appId)) {
+            resolvedId = e->id;
+            name = e->name;
+            icon = (e->id.startsWith(QStringLiteral("qwarks-")) || e->id.contains(QStringLiteral("horizon"), Qt::CaseInsensitive)
+                    || e->id == QStringLiteral("install-qwarks")) ? e->id : e->icon;
+            exec = e->exec;
+        }
+
+        // Aggregate state across all windows sharing this unpinned app key
+        bool active = w.activated;
+        bool minimized = w.minimized;
+        quint64 primaryWinId = w.id;
+        QString winTitle = w.title;
+        for (const ToplevelInfo &other : openWins) {
+            if (other.id == w.id || claimedWinIds.contains(other.id)) continue;
+            if (idsMatch(other.appId, w.appId)) {
+                if (other.activated) {
+                    active = true;
+                    minimized = other.minimized;
+                    primaryWinId = other.id;
+                    winTitle = other.title;
+                }
             }
         }
-        // Fuzzy match for Horizon Mail regardless of exact desktop ID casing/prefix
-        if (!matched && fav.label == QStringLiteral("Mail")) {
-            auto it = std::find_if(m_allApps.cbegin(), m_allApps.cend(), [](const AppEntry &e) {
-                return e.name.contains(QStringLiteral("horizon"), Qt::CaseInsensitive)
-                    || e.id.contains(QStringLiteral("horizon"), Qt::CaseInsensitive);
-            });
-            if (it != m_allApps.cend()) {
-                item[QStringLiteral("name")] = it->name;
-                item[QStringLiteral("iconName")] = it->icon;
-                item[QStringLiteral("execCmd")] = it->exec;
-            }
-        }
+
+        QVariantMap item;
+        item[QStringLiteral("appId")] = resolvedId;
+        item[QStringLiteral("name")] = name;
+        item[QStringLiteral("iconName")] = icon;
+        item[QStringLiteral("execCmd")] = exec;
+        item[QStringLiteral("pinned")] = false;
+        item[QStringLiteral("running")] = true;
+        item[QStringLiteral("active")] = active;
+        item[QStringLiteral("minimized")] = minimized;
+        item[QStringLiteral("windowId")] = QVariant::fromValue<qulonglong>(primaryWinId);
+        item[QStringLiteral("windowTitle")] = winTitle;
+        item[QStringLiteral("isFirstUnpinned")] = firstUnpinned;
+        firstUnpinned = false;
         m_dockApps.append(item);
     }
 
     emit dockAppsChanged();
 }
 
+bool AppModel::isPinned(const QString &appId) const
+{
+    for (const QString &p : m_pinnedIds) {
+        if (idsMatch(p, appId)) return true;
+    }
+    return false;
+}
+
+void AppModel::pinApp(const QString &appId)
+{
+    if (appId.trimmed().isEmpty() || isPinned(appId)) return;
+    m_pinnedIds.append(appId.trimmed());
+    savePinnedIds();
+    buildDockApps();
+}
+
+void AppModel::unpinApp(const QString &appId)
+{
+    bool removed = false;
+    for (int i = m_pinnedIds.size() - 1; i >= 0; --i) {
+        if (idsMatch(m_pinnedIds.at(i), appId)) {
+            m_pinnedIds.removeAt(i);
+            removed = true;
+        }
+    }
+    if (removed) {
+        savePinnedIds();
+        buildDockApps();
+    }
+}
+
+void AppModel::togglePin(const QString &appId)
+{
+    if (isPinned(appId)) {
+        unpinApp(appId);
+    } else {
+        pinApp(appId);
+    }
+}
+
 bool AppModel::launch(const QString &execCommand, bool inTerminal) const
 {
-    if (execCommand.trimmed().isEmpty()) {
-        return false;
-    }
+    if (execCommand.trimmed().isEmpty()) return false;
 
     // Never leak qwarks-shell's layer-shell integration to launched desktop apps!
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
@@ -363,10 +540,54 @@ bool AppModel::launch(const QString &execCommand, bool inTerminal) const
     }
 
     const QStringList parts = QProcess::splitCommand(execCommand);
-    if (parts.isEmpty()) {
-        return false;
-    }
+    if (parts.isEmpty()) return false;
     proc.setProgram(parts.first());
     proc.setArguments(parts.mid(1));
     return proc.startDetached();
+}
+
+void AppModel::launchOrFocus(const QString &appId, const QString &execCommand) const
+{
+    if (m_toplevels) {
+        const quint64 winId = m_toplevels->findWindowId(appId, execCommand);
+        if (winId != 0 && m_toplevels->focusWindow(winId)) {
+            return;
+        }
+    }
+    launch(execCommand);
+}
+
+void AppModel::activateDockItem(const QString &appId, const QString &execCommand, qulonglong windowId) const
+{
+    if (m_toplevels) {
+        quint64 targetId = windowId;
+        if (targetId == 0) {
+            targetId = m_toplevels->findWindowId(appId, execCommand);
+        }
+        if (targetId != 0 && m_toplevels->activateOrToggle(targetId)) {
+            return;
+        }
+    }
+    launch(execCommand);
+}
+
+void AppModel::focusWindow(qulonglong windowId) const
+{
+    if (m_toplevels && windowId != 0) {
+        m_toplevels->focusWindow(windowId);
+    }
+}
+
+void AppModel::minimizeWindow(qulonglong windowId) const
+{
+    if (m_toplevels && windowId != 0) {
+        m_toplevels->minimizeWindow(windowId);
+    }
+}
+
+void AppModel::closeWindow(qulonglong windowId) const
+{
+    if (m_toplevels && windowId != 0) {
+        m_toplevels->closeWindow(windowId);
+    }
 }

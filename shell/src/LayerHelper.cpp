@@ -70,6 +70,17 @@ void LayerHelper::configureLayerWindow(QWindow *window, const QString &role, int
         layerWin->setMargins(QMargins(0, 16, 16, 0));
         layerWin->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityNone);
         layerWin->setScope(QStringLiteral("qwarks-notifications"));
+    } else if (role == QStringLiteral("dock-menu")) {
+        layerWin->setLayer(LayerShellQt::Window::LayerOverlay);
+        layerWin->setAnchors(LayerShellQt::Window::Anchors(
+            LayerShellQt::Window::AnchorTop |
+            LayerShellQt::Window::AnchorBottom |
+            LayerShellQt::Window::AnchorLeft |
+            LayerShellQt::Window::AnchorRight));
+        layerWin->setExclusiveZone(-1);
+        layerWin->setMargins(QMargins(0, 0, 0, 0));
+        layerWin->setKeyboardInteractivity(LayerShellQt::Window::KeyboardInteractivityOnDemand);
+        layerWin->setScope(QStringLiteral("qwarks-dock-menu"));
     } else if (role == QStringLiteral("osd")) {
         layerWin->setLayer(LayerShellQt::Window::LayerOverlay);
         layerWin->setAnchors(LayerShellQt::Window::AnchorBottom);

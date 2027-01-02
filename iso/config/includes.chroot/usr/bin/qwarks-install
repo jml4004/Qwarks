@@ -1,0 +1,15 @@
+#!/bin/sh
+set -eu
+
+# Launch Calamares cleanly from a Wayland (Wayfire) session with XWayland fallback
+if command -v xhost >/dev/null 2>&1 && [ -n "${DISPLAY:-}" ]; then
+    xhost +SI:localuser:root >/dev/null 2>&1 || true
+fi
+
+exec pkexec env \
+    DISPLAY="${DISPLAY:-}" \
+    XAUTHORITY="${XAUTHORITY:-}" \
+    WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+    QT_QPA_PLATFORM="xcb;wayland" \
+    calamares

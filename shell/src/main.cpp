@@ -13,6 +13,7 @@
 #include "OsdManager.h"
 #include "SystemBackend.h"
 #include "ThemeIconProvider.h"
+#include "ToplevelManager.h"
 
 #ifdef HAVE_LAYERSHELL_QT
 #include <LayerShellQt/Shell>
@@ -83,7 +84,11 @@ int main(int argc, char *argv[])
     app.setApplicationVersion(QStringLiteral("0.1.0"));
     app.setOrganizationName(QStringLiteral("Qwarks"));
 
-    if (QIcon::themeName().isEmpty()) {
+    QIcon::setThemeSearchPaths({
+        QStringLiteral("/usr/share/icons"),
+        QStringLiteral("/usr/local/share/icons"),
+    });
+    if (QIcon::themeName().isEmpty() || QIcon::themeName() == QStringLiteral("hicolor")) {
         QIcon::setThemeName(QStringLiteral("Papirus"));
     }
 
@@ -139,7 +144,9 @@ int main(int argc, char *argv[])
         return app.exec();
     }
 
+    ToplevelManager toplevelManager(previewMode);
     AppModel appModel;
+    appModel.setToplevelManager(&toplevelManager);
     SystemBackend systemBackend(previewMode);
     LayerHelper layerHelper(previewMode);
     NotificationManager notificationManager;
