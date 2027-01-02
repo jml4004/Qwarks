@@ -2,7 +2,7 @@
 Type=Application
 Name=Install Qwarks
 GenericName=System Installer
-Comment=Install Qwarks 0.1.1 (Charm) to your computer
+Comment=Install Qwarks 0.1.2 (Charm) to your computer
 Exec=/usr/bin/qwarks-install
 Icon=install-qwarks
 Terminal=false

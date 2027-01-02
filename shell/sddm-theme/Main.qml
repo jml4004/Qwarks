@@ -30,7 +30,7 @@ Item {
         : "dddd, MMMM d"
     readonly property string distroLabel: (typeof config !== "undefined" && config && config.distroLabel)
         ? String(config.distroLabel)
-        : "Qwarks 0.1.1"
+        : "Qwarks 0.1.2"
 
     // Qwarks frosted glass palette (matches shell/qml/Theme.qml)
     readonly property color accent: darkMode ? "#2697FF" : "#0081FF"

@@ -3,10 +3,10 @@ set -eu
 
 # Apply full Qwarks identity across OS metadata, terminals, GRUB, Plymouth, and Calamares
 cat <<'EOF' > /etc/os-release
-PRETTY_NAME="Qwarks 0.1.1 (Charm)"
+PRETTY_NAME="Qwarks 0.1.2 (Charm)"
 NAME="Qwarks"
-VERSION_ID="0.1.1"
-VERSION="0.1.1 (Charm)"
+VERSION_ID="0.1.2"
+VERSION="0.1.2 (Charm)"
 VERSION_CODENAME=charm
 ID=qwarks
 ID_LIKE=debian
@@ -15,13 +15,13 @@ EOF
 
 cat <<'EOF' > /etc/lsb-release
 DISTRIB_ID=Qwarks
-DISTRIB_RELEASE=0.1.1
+DISTRIB_RELEASE=0.1.2
 DISTRIB_CODENAME=charm
-DISTRIB_DESCRIPTION="Qwarks 0.1.1 (Charm)"
+DISTRIB_DESCRIPTION="Qwarks 0.1.2 (Charm)"
 EOF
 
-echo "Qwarks 0.1.1 (Charm) \\n \\l" > /etc/issue
-echo "Qwarks 0.1.1 (Charm)" > /etc/issue.net
+echo "Qwarks 0.1.2 (Charm) \\n \\l" > /etc/issue
+echo "Qwarks 0.1.2 (Charm)" > /etc/issue.net
 echo "qwarks" > /etc/hostname
 
 # Brand GRUB for installed systems too

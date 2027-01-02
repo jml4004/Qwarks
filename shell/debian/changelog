@@ -1,3 +1,9 @@
+qwarks-shell (0.1.2) charm; urgency=medium
+
+  * Welcome network setup and rounded window corners
+
+ -- Qwarks Maintainers <maintainers@qwarks.local>  Sat, 02 Jan 2027 00:35:27 -0500
+
 qwarks-shell (0.1.1) charm; urgency=medium
 
   * Add Wayland taskbar, minimize/restore/focus, pin/unpin, right-click menus, hover tooltips, vector app logos, and Install Qwarks fix

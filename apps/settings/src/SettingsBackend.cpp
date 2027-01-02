@@ -657,8 +657,8 @@ void SettingsBackend::loadNetworkInterfaces()
 
 void SettingsBackend::buildSystemInfo()
 {
-    m_systemInfo[QStringLiteral("distro")] = QStringLiteral("Qwarks 0.1.1 (Charm)");
-    m_systemInfo[QStringLiteral("base")] = QStringLiteral("Qwarks OS 0.1.1 (Charm)");
+    m_systemInfo[QStringLiteral("distro")] = QStringLiteral("Qwarks 0.1.2 (Charm)");
+    m_systemInfo[QStringLiteral("base")] = QStringLiteral("Qwarks OS 0.1.2 (Charm)");
     m_systemInfo[QStringLiteral("kernel")] = QSysInfo::kernelType() + QStringLiteral(" ") + QSysInfo::kernelVersion();
     m_systemInfo[QStringLiteral("arch")] = QSysInfo::currentCpuArchitecture();
     m_systemInfo[QStringLiteral("hostname")] = QHostInfo::localHostName();
