@@ -33,7 +33,7 @@ public:
 
     static bool shouldAutostart();
 
-    QString distroVersion() const { return QStringLiteral("Qwarks 0.1.0 (Charm)"); }
+    QString distroVersion() const { return QStringLiteral("Qwarks 0.1.1 (Charm)"); }
     QStringList categories() const { return m_categories; }
     QString activeCategory() const { return m_activeCategory; }
     void setActiveCategory(const QString &cat);

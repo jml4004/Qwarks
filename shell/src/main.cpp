@@ -81,7 +81,7 @@ int main(int argc, char *argv[])
     // Clear layer-shell env var after Qt initialized it so child apps get normal window titlebars
     qunsetenv("QT_WAYLAND_SHELL_INTEGRATION");
     app.setApplicationName(QStringLiteral("qwarks-shell"));
-    app.setApplicationVersion(QStringLiteral("0.1.0"));
+    app.setApplicationVersion(QStringLiteral("0.1.1"));
     app.setOrganizationName(QStringLiteral("Qwarks"));
 
     QIcon::setThemeSearchPaths({
@@ -125,7 +125,7 @@ int main(int argc, char *argv[])
         themeConfig[QStringLiteral("darkMode")] = true;
         themeConfig[QStringLiteral("clockFormat")] = QStringLiteral("HH:mm");
         themeConfig[QStringLiteral("dateFormat")] = QStringLiteral("dddd, MMMM d");
-        themeConfig[QStringLiteral("distroLabel")] = QStringLiteral("Qwarks 0.1.0");
+        themeConfig[QStringLiteral("distroLabel")] = QStringLiteral("Qwarks 0.1.1");
 
         QQmlApplicationEngine loginEngine;
         loginEngine.rootContext()->setContextProperty(QStringLiteral("sddm"), &sddmProxy);

@@ -16,7 +16,27 @@ MSG="$2"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DATE_RFC="$(date -R)"
 
+OLD_VER="$(grep '^DISTRO_VERSION=' "$ROOT_DIR/distro.conf" | cut -d'"' -f2)"
 sed -i "s/^DISTRO_VERSION=.*/DISTRO_VERSION=\"$NEW_VER\"/" "$ROOT_DIR/distro.conf"
+
+# Sync user-visible version strings across OS hooks, SDDM, Shell, Calamares & Apps
+for f in \
+    "$ROOT_DIR/iso/config/hooks/live/0100-qwarks-branding.hook.chroot" \
+    "$ROOT_DIR/iso/config/includes.chroot/usr/share/applications/install-qwarks.desktop" \
+    "$ROOT_DIR/iso/calamares/branding/qwarks/branding.desc" \
+    "$ROOT_DIR/iso/calamares/branding/qwarks/show.qml" \
+    "$ROOT_DIR/shell/qml/ControlCenter.qml" \
+    "$ROOT_DIR/shell/sddm-theme/theme.conf" \
+    "$ROOT_DIR/shell/sddm-theme/Main.qml" \
+    "$ROOT_DIR/shell/sddm-theme/metadata.desktop" \
+    "$ROOT_DIR/shell/src/main.cpp" \
+    "$ROOT_DIR/apps/settings/src/SettingsBackend.cpp" \
+    "$ROOT_DIR/apps/welcome/src/WelcomeBackend.h"
+do
+    if [[ -f "$f" && -n "$OLD_VER" ]]; then
+        sed -i "s/${OLD_VER}/${NEW_VER}/g" "$f"
+    fi
+done
 
 prepend_changelog() {
     local pkg="$1"
