@@ -9,10 +9,10 @@ windowPlacement: center
 strings:
     productName:         Qwarks
     shortProductName:    Qwarks
-    version:             0.1.0 (Charm)
-    shortVersion:        0.1.0
-    versionedName:       Qwarks 0.1.0 (Charm)
-    shortVersionedName:  Qwarks 0.1.0
+    version:             0.1.1 (Charm)
+    shortVersion:        0.1.1
+    versionedName:       Qwarks 0.1.1 (Charm)
+    shortVersionedName:  Qwarks 0.1.1
     bootloaderEntryName: Qwarks
 
 images:

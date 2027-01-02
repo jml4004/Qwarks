@@ -1,3 +1,6 @@
-# Graphical Live Installer
+# Graphical Live Installer + password quality dictionary for Calamares
 calamares
 calamares-settings-debian
+cracklib-runtime
+wamerican
+libpwquality-common

@@ -28,7 +28,7 @@ Presentation {
                 }
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Welcome to Qwarks 0.1.0 (Charm)"
+                    text: "Welcome to Qwarks 0.1.1 (Charm)"
                     color: "#FFFFFF"
                     font.pixelSize: 24
                     font.bold: true

@@ -35,12 +35,50 @@ if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ -d /usr/share/plym
     plymouth-set-default-theme -R qwarks || true
 fi
 
-# Activate Qwarks branding inside Calamares installer & replace Debian installer launcher
-if [ -f /etc/calamares/settings.conf ]; then
-    sed -i 's/^branding:.*/branding: qwarks/' /etc/calamares/settings.conf || true
+# Activate Qwarks branding inside Calamares installer & completely replace Debian installer branding
+for cfg in /etc/calamares/settings.conf /usr/share/calamares/settings.conf; do
+    if [ -f "$cfg" ]; then
+        sed -i 's/^[[:space:]]*branding:.*/branding: qwarks/' "$cfg" || true
+    fi
+done
+
+# Also replace Debian's fallback branding directory so Calamares never shows Debian text/artwork
+if [ -d /etc/calamares/branding/qwarks ] && [ -d /etc/calamares/branding/debian ]; then
+    cp -f /etc/calamares/branding/qwarks/logo.png /etc/calamares/branding/debian/logo.png 2>/dev/null || true
+    cp -f /etc/calamares/branding/qwarks/welcome.png /etc/calamares/branding/debian/welcome.png 2>/dev/null || true
+    cp -f /etc/calamares/branding/qwarks/show.qml /etc/calamares/branding/debian/show.qml 2>/dev/null || true
+    sed 's/^componentName: qwarks/componentName: debian/' /etc/calamares/branding/qwarks/branding.desc \
+        > /etc/calamares/branding/debian/branding.desc || true
 fi
-rm -f /usr/share/applications/install-debian.desktop /usr/share/applications/calamares.desktop /etc/xdg/autostart/calamares*.desktop
+
+# Allow clean user password creation in Calamares without failing on strict/missing cracklib checks
+if [ -f /etc/calamares/modules/users.conf ]; then
+    if grep -q '^allowWeakPasswords:' /etc/calamares/modules/users.conf; then
+        sed -i 's/^allowWeakPasswords:.*/allowWeakPasswords: true/' /etc/calamares/modules/users.conf
+    else
+        echo 'allowWeakPasswords: true' >> /etc/calamares/modules/users.conf
+    fi
+    if grep -q '^allowWeakPasswordsDefault:' /etc/calamares/modules/users.conf; then
+        sed -i 's/^allowWeakPasswordsDefault:.*/allowWeakPasswordsDefault: true/' /etc/calamares/modules/users.conf
+    else
+        echo 'allowWeakPasswordsDefault: true' >> /etc/calamares/modules/users.conf
+    fi
+    # Disable libpwquality dictionary check if present in passwordRequirements
+    sed -i 's/libpwquality:/# libpwquality:/g; s/^[[:space:]]*-[[:space:]]*minlen=/# - minlen=/g' /etc/calamares/modules/users.conf || true
+fi
+
+# Ensure cracklib dictionary is compiled if cracklib-runtime is installed
+if command -v update-cracklib >/dev/null 2>&1; then
+    update-cracklib || true
+fi
+
+# Remove all Debian installer launchers/autostarts and redirect install-debian -> qwarks-install
+rm -f /usr/share/applications/install-debian.desktop \
+      /usr/share/applications/calamares.desktop \
+      /etc/xdg/autostart/calamares*.desktop \
+      /etc/skel/Desktop/install-debian.desktop
 chmod +x /usr/bin/qwarks-install 2>/dev/null || true
+ln -sf /usr/bin/qwarks-install /usr/bin/install-debian
 
 # Register Horizon Mail as the default email client (mailto:) if installed
 HORIZON_DESKTOP=""
