@@ -51,20 +51,50 @@ if [ -d /etc/calamares/branding/qwarks ] && [ -d /etc/calamares/branding/debian 
         > /etc/calamares/branding/debian/branding.desc || true
 fi
 
-# Allow clean user password creation in Calamares without failing on strict/missing cracklib checks
-if [ -f /etc/calamares/modules/users.conf ]; then
-    if grep -q '^allowWeakPasswords:' /etc/calamares/modules/users.conf; then
-        sed -i 's/^allowWeakPasswords:.*/allowWeakPasswords: true/' /etc/calamares/modules/users.conf
-    else
-        echo 'allowWeakPasswords: true' >> /etc/calamares/modules/users.conf
-    fi
-    if grep -q '^allowWeakPasswordsDefault:' /etc/calamares/modules/users.conf; then
-        sed -i 's/^allowWeakPasswordsDefault:.*/allowWeakPasswordsDefault: true/' /etc/calamares/modules/users.conf
-    else
-        echo 'allowWeakPasswordsDefault: true' >> /etc/calamares/modules/users.conf
-    fi
-    # Disable libpwquality dictionary check if present in passwordRequirements
-    sed -i 's/libpwquality:/# libpwquality:/g; s/^[[:space:]]*-[[:space:]]*minlen=/# - minlen=/g' /etc/calamares/modules/users.conf || true
+# Write a clean, valid Calamares 3.3 users.conf (avoids broken libpwquality YAML & adds desktop groups)
+if [ -d /etc/calamares/modules ]; then
+    cat <<'EOF' > /etc/calamares/modules/users.conf
+---
+defaultGroups:
+    - name: users
+      must_exist: true
+      system: true
+    - name: sudo
+      must_exist: false
+      system: true
+    - name: video
+      must_exist: false
+      system: true
+    - name: audio
+      must_exist: false
+      system: true
+    - name: netdev
+      must_exist: false
+      system: true
+    - name: bluetooth
+      must_exist: false
+      system: true
+    - name: plugdev
+      must_exist: false
+      system: true
+    - name: lp
+      must_exist: false
+      system: true
+autologinGroup:  autologin
+doAutologin:     false
+sudoersGroup:    sudo
+setRootPassword: true
+doReusePassword: true
+passwordRequirements:
+    minLength: 1
+    maxLength: -1
+allowWeakPasswords: true
+allowWeakPasswordsDefault: true
+userShell: /bin/bash
+hostname:
+    location: EtcFile
+    writeHostsFile: true
+EOF
 fi
 
 # Ensure cracklib dictionary is compiled if cracklib-runtime is installed
@@ -72,11 +102,30 @@ if command -v update-cracklib >/dev/null 2>&1; then
     update-cracklib || true
 fi
 
-# Remove all Debian installer launchers/autostarts and redirect install-debian -> qwarks-install
+# Remove ALL Debian/Calamares installer launchers & autostarts (including calamares-install-debian.desktop)
 rm -f /usr/share/applications/install-debian.desktop \
+      /usr/share/applications/calamares-install-debian.desktop \
       /usr/share/applications/calamares.desktop \
-      /etc/xdg/autostart/calamares*.desktop \
-      /etc/skel/Desktop/install-debian.desktop
+      /usr/share/applications/*calamares*.desktop \
+      /usr/share/applications/*install-debian*.desktop \
+      /etc/xdg/autostart/*calamares*.desktop \
+      /etc/xdg/autostart/*install-debian*.desktop \
+      /etc/skel/Desktop/*debian*.desktop \
+      /etc/skel/Desktop/*calamares*.desktop
+for f in /usr/share/applications/*.desktop; do
+    [ -f "$f" ] || continue
+    case "$(basename "$f")" in
+        install-qwarks.desktop) continue ;;
+    esac
+    if grep -qiE '^(Name(\[.*\])?=.*Install Debian|Exec=.*(install-debian|calamares))' "$f" 2>/dev/null; then
+        rm -f "$f"
+    fi
+done
+# Disable Debian's live-boot desktop icon helper so it never drops an "Install Debian" icon
+if [ -f /usr/bin/add-calamares-desktop-icon ]; then
+    printf '#!/bin/sh\nexit 0\n' > /usr/bin/add-calamares-desktop-icon
+    chmod +x /usr/bin/add-calamares-desktop-icon
+fi
 chmod +x /usr/bin/qwarks-install 2>/dev/null || true
 ln -sf /usr/bin/qwarks-install /usr/bin/install-debian
 
